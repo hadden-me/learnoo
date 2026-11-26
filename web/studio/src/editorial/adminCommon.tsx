@@ -15,6 +15,7 @@ export function useAdmin() {
 
 const SECTIONS: { label: string; to: string; routes: string[] }[] = [
   { label: 'Leçons', to: paths.adminLessons, routes: ['adminLessons'] },
+  { label: 'Cours', to: paths.adminCourses, routes: ['adminCourses', 'adminCourse'] },
   { label: 'Utilisateurs', to: paths.adminUsers, routes: ['adminUsers', 'adminUser'] },
   { label: 'Catalogue', to: paths.adminCatalogue, routes: ['adminCatalogue'] },
   { label: 'Programmes', to: paths.adminCurriculum, routes: ['adminCurriculum', 'adminSection', 'adminEdition'] },
