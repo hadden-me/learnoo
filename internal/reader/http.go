@@ -113,6 +113,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	h.registerCourses(page)
 	mux.Handle("GET /static/{path...}", headers(h.Auth.Middleware(http.HandlerFunc(h.static))))
 	mux.Handle("GET "+AssetPrefix+"{version}/{path...}", http.HandlerFunc(h.serveAsset))
+	h.registerPublic(mux) // public.go (LMS-B07)
 }
 
 // headers applies the reader's cache rule and default CSP; handlers may
