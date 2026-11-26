@@ -774,6 +774,21 @@ Submission, independent review, amendments, publication, suspension, archive, wi
 - `409 ineligible` bodies carry `"steps": [{"moduleKey", "position", "title", "lessonId", "revisionId"}…]` next to `code` and `message`; `422 incomplete` carries `"fields"`; `403 not_eligible_reviewer` carries `"reasons"`.
 - Reader views (used by B08): `reader_published_courses` (readable courses: pointer set, not archived, published revision approved and not withdrawn) and `reader_course_steps` (every step of a readable course with `readable`; `lesson_title` and `content` are `NULL` for an unreadable step).
 
+## Public pages (LMS-B07)
+
+Server-rendered HTML, readable without an account, identical for every visitor ([LMS_CONTRACT.md §9](LMS_CONTRACT.md#9-reader-and-public-routes-b07b08)). They are mounted without the session middleware: the cookie is never read or cleared, and no user, CSRF token or signed-in navigation appears. Headers: `Cache-Control: public, no-cache`, a strong `ETag` of the page (`If-None-Match` answers `304`), no `Vary`, the reader's page CSP. A `GET` route also answers `HEAD`.
+
+| Route | Content |
+| --- | --- |
+| `GET /` | Homepage: the free service, the review process, the contribution path (Studio access by invitation), sign-in and catalogue links, and the curriculum actually available (non-retired levels and sections with a current edition, subjects with real counts of readable courses and placed lessons). No registration link. |
+| `GET /catalogue` | Levels and sections with their current edition; published lessons not yet placed in an edition, by subject. |
+| `GET /catalogue/{level}/{section}[?edition={code}]` | The section in its current edition (or the named current, superseded or retired edition, labelled as earlier), its subjects, and links to its earlier editions. |
+| `GET /catalogue/{level}/{section}/{subject}[?edition={code}]` | Readable courses placed in that edition's assignment; published lessons whose published revision's chapter the assignment lists (by its chapter order); the subject's lessons not yet placed. Courses and lessons are labelled. |
+| `GET /courses/{publicId}` | Overview of a course in `reader_published_courses`: title, summary, objectives, prerequisites, language, subject, placements with edition labels, module titles and course-authored step titles (with an unavailable notice for unreadable steps), author and course reviewer, cover with its alt text, and a sign-in link to `/login?next=/learn/courses/{publicId}`. |
+| `GET /courses/{publicId}/cover` | The cover image of the published revision of a readable course (`ETag`, the media CSP). Anything else: JSON `404 not_found`. |
+
+Unknown or malformed codes, draft editions, a repeated or empty `edition` parameter, a subject the edition does not assign and a course that is not readable (unknown, never published, suspended, archived) get a `404` notice page; a course has no fallback to an earlier revision. Lesson links lead to the signed-in reader, which redirects to sign-in.
+
 ## Administration (LMS-B10)
 
 Administrator endpoints behind the Studio's administration pages ([DECISIONS.md](DECISIONS.md#administration-ui-lms-b10)), in `internal/studioapi/admin.go`. Every endpoint needs a session (`401 unauthenticated`) and the `administrator` permission, checked by the middleware before any lookup or body is read (`403 forbidden` for every other account, so existing and missing IDs look the same to them), and again inside the change's transaction by the stores (a permission revoked or an account disabled in between gives `403 forbidden`, nothing changed). Unsafe methods need the CSRF token and a same-origin request; bodies follow the [strict JSON rules](#conventions) and `null` is refused everywhere. Responses: `Cache-Control: private, no-store`. A `409 retry` may answer any write that collided with a concurrent one.
