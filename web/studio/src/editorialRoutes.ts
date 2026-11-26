@@ -7,9 +7,13 @@ const BASE = '/studio';
 export type EditorialRoute =
   | { name: 'reviewQueue' }
   | { name: 'reviewRevision'; revisionId: number }
+  | { name: 'reviewCourse'; revisionId: number }
   | { name: 'publishQueue' }
   | { name: 'publishRevision'; revisionId: number }
+  | { name: 'publishCourse'; revisionId: number }
   | { name: 'adminLessons' }
+  | { name: 'adminCourses' }
+  | { name: 'adminCourse'; courseId: number }
   | { name: 'adminUsers' }
   | { name: 'adminUser'; userId: number }
   | { name: 'adminCatalogue' }
@@ -27,9 +31,13 @@ const LESSON_REF = '([1-9][0-9]{0,17}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 const PATTERNS: Array<[RegExp, (m: RegExpExecArray) => EditorialRoute]> = [
   [/^\/studio\/review$/, () => ({ name: 'reviewQueue' })],
   [new RegExp(`^/studio/review/revisions/${ID}$`), (m) => ({ name: 'reviewRevision', revisionId: Number(m[1]) })],
+  [new RegExp(`^/studio/review/courses/${ID}$`), (m) => ({ name: 'reviewCourse', revisionId: Number(m[1]) })],
   [/^\/studio\/publish$/, () => ({ name: 'publishQueue' })],
   [new RegExp(`^/studio/publish/revisions/${ID}$`), (m) => ({ name: 'publishRevision', revisionId: Number(m[1]) })],
+  [new RegExp(`^/studio/publish/courses/${ID}$`), (m) => ({ name: 'publishCourse', revisionId: Number(m[1]) })],
   [/^\/studio\/admin$/, () => ({ name: 'adminLessons' })],
+  [/^\/studio\/admin\/courses$/, () => ({ name: 'adminCourses' })],
+  [new RegExp(`^/studio/admin/courses/${ID}$`), (m) => ({ name: 'adminCourse', courseId: Number(m[1]) })],
   [/^\/studio\/admin\/users$/, () => ({ name: 'adminUsers' })],
   [new RegExp(`^/studio/admin/users/${ID}$`), (m) => ({ name: 'adminUser', userId: Number(m[1]) })],
   [/^\/studio\/admin\/catalogue$/, () => ({ name: 'adminCatalogue' })],
@@ -41,7 +49,26 @@ const PATTERNS: Array<[RegExp, (m: RegExpExecArray) => EditorialRoute]> = [
   [new RegExp(`^/studio/reports/${ID}$`), (m) => ({ name: 'report', reportId: Number(m[1]) })],
 ];
 
-const NAMES = new Set<string>(['reviewQueue', 'reviewRevision', 'publishQueue', 'publishRevision', 'adminLessons', 'adminUsers', 'adminUser', 'adminCatalogue', 'adminCurriculum', 'adminSection', 'adminEdition', 'publication', 'reports', 'report']);
+const NAMES = new Set<string>([
+  'reviewQueue',
+  'reviewRevision',
+  'reviewCourse',
+  'publishQueue',
+  'publishRevision',
+  'publishCourse',
+  'adminLessons',
+  'adminCourses',
+  'adminCourse',
+  'adminUsers',
+  'adminUser',
+  'adminCatalogue',
+  'adminCurriculum',
+  'adminSection',
+  'adminEdition',
+  'publication',
+  'reports',
+  'report',
+]);
 
 export const isEditorialRoute = (route: { name: string }): route is EditorialRoute => NAMES.has(route.name);
 
@@ -58,9 +85,13 @@ export function parseEditorialRoute(pathname: string): EditorialRoute | null {
 export const paths = {
   reviewQueue: `${BASE}/review`,
   reviewRevision: (id: number) => `${BASE}/review/revisions/${id}`,
+  reviewCourse: (revisionId: number) => `${BASE}/review/courses/${revisionId}`,
   publishQueue: `${BASE}/publish`,
   publishRevision: (id: number) => `${BASE}/publish/revisions/${id}`,
+  publishCourse: (revisionId: number) => `${BASE}/publish/courses/${revisionId}`,
   adminLessons: `${BASE}/admin`,
+  adminCourses: `${BASE}/admin/courses`,
+  adminCourse: (courseId: number) => `${BASE}/admin/courses/${courseId}`,
   adminUsers: `${BASE}/admin/users`,
   adminUser: (id: number) => `${BASE}/admin/users/${id}`,
   adminCatalogue: `${BASE}/admin/catalogue`,
