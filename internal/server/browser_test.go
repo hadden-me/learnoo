@@ -67,6 +67,12 @@ func TestBrowserReaderServer(t *testing.T) {
 	f.setName(f.newUser("test-reviewer-b", f.subject, permissions.Reviewer).id, "TEST Relectrice Nadia")
 	f.setName(f.newUser("test-reviewer-physique", other, permissions.Reviewer).id, "TEST Relecteur Physique")
 	f.setName(f.newUser("test-author-reviewer", f.subject, permissions.Author, permissions.Reviewer).id, "TEST Autrice relectrice")
+	// The Studio course review spec (tests/browser-reader/course-review.spec.mjs):
+	// test-svt has exactly two reviewers, both authors, so that a course of
+	// one including a lesson of the other has no eligible reviewer (LMS-A12).
+	svt := f.newSubject("test-svt")
+	f.setName(f.newUser("test-svt-a", svt, permissions.Author, permissions.Reviewer).id, "TEST Auteur SVT Anis")
+	f.setName(f.newUser("test-svt-b", svt, permissions.Author, permissions.Reviewer).id, "TEST Autrice SVT Bochra")
 	// Accounts for the administration tests (tests/browser-reader/
 	// admin.spec.mjs), used by no other test: a signed-up account without
 	// permissions that an administrator makes a reviewer, and an author that
