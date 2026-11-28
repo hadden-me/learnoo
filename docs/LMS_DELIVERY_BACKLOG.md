@@ -57,3 +57,4 @@ This section is a history of merges into `develop`. It is appended as each slice
 | LMS-B04 course review and publication (0015) | #94 | #113 | 63beb9e | closed: criteria met (the Studio screens are B06, #96) |
 | LMS-B10 administration (0016) | #100 | #114 | 6c494f7 | open: teacher access requests not built; real teacher intake waits on contributor terms |
 | LMS-B06 Studio course review, publication and recovery screens | #96 | #116 | 79731f5 | closed: criteria met (also delivers #95's author-side submission and amendment) |
+| LMS-B08 student home and course reading (0017) | #98 | #117 | ed5d004 | open: criteria met by #117; closes once its dependency B07 (#115) lands |
