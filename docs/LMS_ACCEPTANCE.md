@@ -15,7 +15,7 @@ The checks below were first run on the local integration of every LMS slice (B03
 - #118 (B09) 97a4366;
 - then this PR #119.
 
-Each merged tree equals the head that passed CI. After #115, `develop` contains everything in the tested integration branch. The only differences are later, reviewed additions: B06's archive/transfer browser test, a stale API.md line removed, and a test comment. The run on the final `develop` commit is recorded separately, once this PR has merged. Results below are from one machine (Apple silicon, macOS, Go 1.25.4, Node 22.20, Chromium from Playwright 1.65.1, PostgreSQL 16.13 initialised with `-E UTF8 --locale=C`, so every database-backed test and the browser suite ran in a C-locale database).
+Each merged tree equals the head that passed CI. After #115, `develop` contains everything in the tested integration branch. The only differences are later, reviewed additions: B06's archive/transfer browser test, a stale API.md line removed, and a test comment. The run on the final `develop` commit is recorded in [Run on the merged develop commit](#run-on-the-merged-develop-commit). Results below are from one machine (Apple silicon, macOS, Go 1.25.4, Node 22.20, Chromium from Playwright 1.65.1, PostgreSQL 16.13 initialised with `-E UTF8 --locale=C`, so every database-backed test and the browser suite ran in a C-locale database).
 
 | Check | Command | Result (2026-11-26) |
 | --- | --- | --- |
@@ -49,6 +49,27 @@ Each slice's pull request carries the full list of findings. "Reviewed head" is 
 | B12 | #119 | 688bab8; `688bab8..c4d0e53` | 7, plus a nit | d30edf4 audited (should-fix: the revoke could mask failures), fixed in 99aa671 and f0d9d5d; regression tests 086023c to 5c0bdc7 reviewed (no blockers, three should-fix items), fixed in acf711d, f0d9d5d and 01b0794 and re-reviewed |
 
 The browser suite ran at c4d0e53 (47 tests), at 5c0bdc7 (49 tests, three runs) and at 01b0794 (49 tests, two runs). The Go, race, upgrade, backup and Docker results are from c4d0e53. Between c4d0e53 and 01b0794 no Go, migration or deployment file changed: only browser specs, these documents and one Studio message (`shell.error.account_changed`), for which the Studio checks were rerun.
+
+## Run on the merged develop commit
+
+Run on 2026-11-28 against a fresh clone of GitHub `develop` at **b932e6a** (#119 merged; every LMS slice B02 to B12 on develop). The checkout was detached at that commit, and its working tree was clean after the run (`git status` empty). The gofmt, vet, Studio, built-Studio and race results were confirmed by a second, logged run on the same clone. The run used:
+- Go 1.25.4, Node 22.20.0;
+- PostgreSQL 16.13, initialised in the C locale (UTF8);
+- Playwright 1.65.1 with Chromium headless shell.
+
+| Check | Result |
+| --- | --- |
+| `gofmt -l .`, `go vet ./...` | clean |
+| `go test -count=1 -p 4 ./...` with `LEARNOO_REQUIRE_DB_TESTS=1` | 24 packages passed. With `-v`: 773 passed, 0 failed, no database test skipped. 5 skips need other settings: two memory reports, the browser fixture server and two built-Studio checks; the last two passed after building the Studio |
+| Race detector on courses, reader, reports and server | passed, no race reported |
+| `TestUpgradeFrom0012KeepsLessonsBookmarksAndHistory` | passed (both subtests ran in the C-locale cluster) |
+| `TestBackupRestoreRehearsal`, `internal/backupcheck`, `TestVerifyRestoreAcceptsEveryCourseState`, `TestVerifyRestoreCommand` | passed |
+| Studio: `npm ci`, typecheck, `npm test`, build | clean; 284 tests in 16 files passed; build passed |
+| Browser suite `npm run test:reader` (all specs, including both acceptance specs) | 49 passed, run twice (1.1 min each), nothing skipped or flaky |
+| Migrations | 0001 to 0017, contiguous |
+| Docker image, Compose stack and reference proxy (`deploy/proxy/test-proxy.sh`) | **not run on this commit**: the Docker daemon was not running. It last passed 72/72 on the integration of the same slices (c4d0e53, before merging). |
+
+This records automated checks only. Nothing is deployed, and nothing has been validated by a teacher, a student or a native speaker. The gates below remain open.
 
 ## Status per acceptance journey
 

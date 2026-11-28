@@ -60,3 +60,6 @@ This section is a history of merges into `develop`. It is appended as each slice
 | LMS-B08 student home and course reading (0017) | #98 | #117 | ed5d004 | open: criteria met by #117; closes once its dependency B07 (#115) lands |
 | LMS-B07 public homepage, catalogue and course overviews | #97 | #115 | 9271942 | closed: criteria met (#98 closed with it) |
 | LMS-B09 French and Arabic interface, accessibility | #99 | #118 | 97a4366 | open: native-speaker Arabic review and screen-reader check by a person; physical-phone sign-off stays with #4 |
+| LMS-B12 acceptance evidence and readiness checks | #102 | #119 | b932e6a | open: human sign-off, shared-server rehearsal (#10), pilot (#11) and other external gates |
+
+The final automated acceptance run on `develop` b932e6a passed: Go (24 packages, race), upgrade, backup and restore, the Studio, and the browser suite (49/49, run twice). The Docker/proxy check was not run on that commit. Details are in [LMS_ACCEPTANCE.md](LMS_ACCEPTANCE.md#run-on-the-merged-develop-commit).
