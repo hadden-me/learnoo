@@ -12,7 +12,8 @@ The checks below were first run on the local integration of every LMS slice (B03
 - #116 (B06) 79731f5;
 - #117 (B08) ed5d004;
 - #115 (B07) 9271942;
-- #118 (B09), then this PR #119.
+- #118 (B09) 97a4366;
+- then this PR #119.
 
 Each merged tree equals the head that passed CI. After #115, `develop` contains everything in the tested integration branch. The only differences are later, reviewed additions: B06's archive/transfer browser test, a stale API.md line removed, and a test comment. The run on the final `develop` commit is recorded separately, once this PR has merged. Results below are from one machine (Apple silicon, macOS, Go 1.25.4, Node 22.20, Chromium from Playwright 1.65.1, PostgreSQL 16.13 initialised with `-E UTF8 --locale=C`, so every database-backed test and the browser suite ran in a C-locale database).
 
