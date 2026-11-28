@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // Public discovery (LMS-B07) at phone width, signed out: homepage → level →
 // section → subject → course overview, then the sign-in link keeps the
-// course reading route as its return path. TEST curriculum and course from
+// course reading route as its return path, and signing in opens the course
+// reader and its first step. TEST curriculum and course from
 // the Go fixture (seedBrowserCatalogue). Desktop Chromium with a mobile
 // viewport, not a physical phone.
 const password = 'simulated-password-1';
