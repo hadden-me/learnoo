@@ -53,4 +53,5 @@ This section is a history of merges into `develop`. It is appended as each slice
 | LMS-B01 contract | #91 | #90 | 3146021 | closed |
 | LMS-B02 curriculum (0013) | #92 | #106 | fe827b2 | closed |
 | LMS-B03 course drafts (0014) | #93 | #109 | 0dc26f9 | closed: criteria met |
-| LMS-B05 Studio course drafting | #95 | #112 | eb0e23b | open: the newer-revision notice, amendment and author-side submission arrive with B06 (#116); the A03 account-switch browser test arrives with B12 |
+| LMS-B05 Studio course drafting | #95 | #112 | eb0e23b | open: the newer-revision notice, amendment and author-side submission arrive with B06 (#116); the A03 account-switch browser test arrives with B12 (#119) |
+| LMS-B04 course review and publication (0015) | #94 | #113 | 63beb9e | closed: criteria met (the Studio screens are B06, #96) |
