@@ -1,10 +1,20 @@
 # LMS acceptance and operational readiness (LMS-B12)
 
-Status: evidence for issue #102, recorded 2026-11-26 on `feat/lms-b12-acceptance` (draft PR #119). It is a record of what was specified, built and tested, not a release approval. Nothing here is deployed, and nothing here was validated by a teacher, a student or a native speaker.
+Status: evidence for issue #102, recorded 2026-11-26 on `feat/lms-b12-acceptance` (PR #119), updated 2026-11-28 as the slices merged. It is a record of what was specified, built and tested, not a release approval. Nothing here is deployed, and nothing here was validated by a teacher, a student or a native speaker.
 
 ## What was run, and against what
 
-The branch starts from B09 (`feat/lms-b09-i18n-a11y`), which sits on the integration branch `integration/lms` (4a1c613) combining every LMS slice (B03 to B10) on top of `develop` (B02 merged as fe827b2). None of B03 to B10 is merged into `develop`. `integration/lms` was pushed on 2026-11-26 only as the base of draft PR #118 (B09). Results below are from one machine (Apple silicon, macOS, Go 1.25.4, Node 22.20, Chromium from Playwright 1.65.1, PostgreSQL 16.13 initialised with `-E UTF8 --locale=C`, so every database-backed test and the browser suite ran in a C-locale database).
+The checks below were first run on the local integration of every LMS slice (B03 to B10, then B09 and this branch), before any of them was merged. They were then merged into `develop` one at a time, as squash merges in this order:
+- #109 (B03) 0dc26f9;
+- #112 (B05) eb0e23b;
+- #113 (B04) 63beb9e;
+- #114 (B10) 6c494f7;
+- #116 (B06) 79731f5;
+- #117 (B08) ed5d004;
+- #115 (B07) 9271942;
+- #118 (B09), then this PR #119.
+
+Each merged tree equals the head that passed CI. After #115, `develop` contains everything in the tested integration branch. The only differences are later, reviewed additions: B06's archive/transfer browser test, a stale API.md line removed, and a test comment. The run on the final `develop` commit is recorded separately, once this PR has merged. Results below are from one machine (Apple silicon, macOS, Go 1.25.4, Node 22.20, Chromium from Playwright 1.65.1, PostgreSQL 16.13 initialised with `-E UTF8 --locale=C`, so every database-backed test and the browser suite ran in a C-locale database).
 
 | Check | Command | Result (2026-11-26) |
 | --- | --- | --- |
@@ -41,22 +51,22 @@ The browser suite ran at c4d0e53 (47 tests), at 5c0bdc7 (49 tests, three runs) a
 
 ## Status per acceptance journey
 
-Columns follow the definition of done in [LMS_PRODUCT_SPEC.md §12](LMS_PRODUCT_SPEC.md#12-acceptance-and-definition-of-done). **Merged** means merged into `develop`: only B01 (specification #89, contract #90) and B02 (curriculum, #106) are. **Human-validated** and **deployed** are false for every journey. "Reviewed" refers to the independent reviews recorded on each slice's pull request (every slice from B03 to B12 had at least two independent review rounds; see [Review and test record](#review-and-test-record)).
+Columns follow the definition of done in [LMS_PRODUCT_SPEC.md §12](LMS_PRODUCT_SPEC.md#12-acceptance-and-definition-of-done). **Merged** means merged into `develop`: B01 (#89, #90), B02 (#106), B03 (#109), B05 (#112), B04 (#113), B10 (#114), B06 (#116), B08 (#117) and B07 (#115) are. B09 (#118) and B12 (this PR) are marked yes here because they merge just before this document lands. If either does not merge, this column is wrong for it. **Human-validated** and **deployed** are false for every journey. "Reviewed" refers to the independent reviews recorded on each slice's pull request (every slice from B03 to B12 had at least two independent review rounds; see [Review and test record](#review-and-test-record)).
 
 | ID | Specified | Implemented | Independently reviewed | Tested (automated) | Merged | Usable through the UI | Human-validated | Deployed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A01 | yes | yes (B07, B08) | yes | yes, passed | no | yes | no | no |
-| A02 | yes | yes (B03, B05) | yes | yes, passed | no | yes | no | no |
-| A03 | yes | yes (B03, B05) | yes | yes, passed | no | yes | no | no |
-| A04 | yes | yes (B04, B06) | yes | yes, passed | no | yes | no | no |
-| A05 | yes | yes (B07, B08) | yes | yes, passed | no | yes | no | no |
-| A06 | yes | yes (B04, B06, B08) | yes | yes, passed | no | yes | no | no |
-| A07 | yes | yes (B04, B06, B08) | yes | yes, passed | no | yes; concurrency through automated tests only | no | no |
-| A08 | yes | yes (B03, B04, B06, B10) | yes | yes, passed | no | yes | no | no |
-| A09 | yes | yes (B02, B10) | yes | yes, passed | B02 only | yes | no | no |
-| A10 | yes | yes (B09) | yes | yes, passed (viewport emulation; Studio small screens and keyboard only as listed below) | no | yes | no (no native-speaker review, no physical phone) | no |
-| A11 | yes | yes (LRN-010 scripts, #110 memory budget, B12 checks) | yes | yes, passed | LRN-010 and #110 only | operator commands, not UI (by design) | no | no |
-| A12 | yes | yes (B04, B06) | yes | yes, passed | no | yes | no | no |
+| A01 | yes | yes (B07, B08) | yes | yes, passed | yes | yes | no | no |
+| A02 | yes | yes (B03, B05) | yes | yes, passed | yes | yes | no | no |
+| A03 | yes | yes (B03, B05) | yes | yes, passed | yes | yes | no | no |
+| A04 | yes | yes (B04, B06) | yes | yes, passed | yes | yes | no | no |
+| A05 | yes | yes (B07, B08) | yes | yes, passed | yes | yes | no | no |
+| A06 | yes | yes (B04, B06, B08) | yes | yes, passed | yes | yes | no | no |
+| A07 | yes | yes (B04, B06, B08) | yes | yes, passed | yes | yes; concurrency through automated tests only | no | no |
+| A08 | yes | yes (B03, B04, B06, B10) | yes | yes, passed | yes | yes | no | no |
+| A09 | yes | yes (B02, B10) | yes | yes, passed | yes | yes | no | no |
+| A10 | yes | yes (B09) | yes | yes, passed (viewport emulation; Studio small screens and keyboard only as listed below) | yes | yes | no (no native-speaker review, no physical phone) | no |
+| A11 | yes | yes (LRN-010 scripts, #110 memory budget, B12 checks) | yes | yes, passed | yes | operator commands, not UI (by design) | no | no |
+| A12 | yes | yes (B04, B06) | yes | yes, passed | yes | yes | no | no |
 
 ## Evidence per journey
 
@@ -148,4 +158,4 @@ None in the application. One wrong assumption in the new spec was corrected befo
 - **Pilot** (#11): real teachers, reviewers and students.
 - **Real curriculum content** (#1, #86): authoritative curriculum seed and real lessons, with teacher confirmation.
 - **Contributor terms and licensing**: undecided ([LICENSING.md](LICENSING.md)).
-- **Merging**: B03 to B10 and this branch still need their pull requests merged into `develop` in the recorded order, with CI.
+- **Merging**: done in the recorded order, with CI on each final head. Nothing is released to `main` or deployed.
