@@ -55,3 +55,4 @@ This section is a history of merges into `develop`. It is appended as each slice
 | LMS-B03 course drafts (0014) | #93 | #109 | 0dc26f9 | closed: criteria met |
 | LMS-B05 Studio course drafting | #95 | #112 | eb0e23b | open: the newer-revision notice, amendment and author-side submission arrive with B06 (#116); the A03 account-switch browser test arrives with B12 (#119) |
 | LMS-B04 course review and publication (0015) | #94 | #113 | 63beb9e | closed: criteria met (the Studio screens are B06, #96) |
+| LMS-B10 administration (0016) | #100 | #114 | 6c494f7 | open: teacher access requests not built; real teacher intake waits on contributor terms |
