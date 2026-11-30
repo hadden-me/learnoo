@@ -26,6 +26,6 @@ Public contributor onboarding, rich profiles, advanced reviewer assignment/diffs
 
 ## Launch requirements
 
-Use minimal personal data; no required student public profile. Define privacy, account deletion and retention procedures before public registration. Resolve licenses and inbound rights before routine external acceptance and public reuse; PR proposals may be reviewed while these are pending. See [licensing status](LICENSING.md) for the specific past merge exceptions and their limitations. Recruit an author and a separate qualified reviewer. Verify mobile usability with actual students.
+Use minimal personal data; no required student public profile. Define privacy, account deletion and retention procedures before public registration. Resolve licenses and inbound rights before routine external acceptance and public reuse ([licensing status](LICENSING.md)). Recruit an author and a separate qualified reviewer. Verify mobile usability with actual students.
 
 The publishing invariants live in [content and editorial rules](CONTENT_AND_EDITORIAL.md); delivery acceptance criteria live in [the roadmap](ROADMAP.md).

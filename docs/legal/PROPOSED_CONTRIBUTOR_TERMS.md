@@ -4,7 +4,7 @@
 
 ## 1. Contributions and authority
 
-A “Contribution” is the specific code, documentation or educational material You intentionally submit for inclusion in Learnoo and identify when accepting these terms. You retain copyright. These terms do not transfer ownership or confer project governance rights.
+A “Contribution” is code, documentation or educational material You intentionally submit for inclusion in Learnoo: either the material You identify when accepting these terms, or, under a standing acceptance (section 5), each later submission from the same account. You retain copyright. These terms do not transfer ownership or confer project governance rights.
 
 You confirm that You created the Contribution or have authority to submit it and grant the permissions below, including any necessary employer or coauthor permission. Identify third-party material, sources, licenses and restrictions. Do not represent third-party work as Your own or submit confidential information, secrets or personal student data. If You cannot grant a required permission, disclose that before acceptance; the maintainer must resolve it or exclude the affected material.
 
@@ -30,9 +30,11 @@ These terms grant copyright permissions only for identified Contributions within
 
 ## 5. Evidence of acceptance
 
-After these terms become effective, a contributor must affirm acceptance using their own account and identify the exact published terms version, Contribution and covered commit(s) or content revision(s). For example:
+After these terms become effective, a contributor affirms acceptance once, using their own account, for the exact published terms version. The acceptance is standing: it covers every Contribution that account later submits to Learnoo under that version, until the contributor withdraws it for future submissions in writing. Withdrawal does not affect Contributions already submitted. For example:
 
-> I have read and accept Learnoo Contributor Terms 1.0 and Learnoo Noncommercial License 1.0 at [immutable document links]. This applies to my contribution in [PR/content reference] at [commit SHA/revision IDs]. I have the authority described in the terms. Third-party material and exceptions: [list, or none].
+> I have read and accept Learnoo Contributor Terms 1.0 and Learnoo Noncommercial License 1.0 at [immutable document links], for all my future contributions to Learnoo from this account under these versions. It does not cover my earlier contributions unless I name them. I have the authority described in the terms.
+
+Each later submission still identifies its third-party material and exceptions (or states none), for example in the pull request's contribution-rights section. A contributor may instead accept for identified Contributions only, naming the PR or content reference and covered commit(s) or revision(s). A new terms version requires a new acceptance.
 
 The maintainer records the affirmation and any supporting permission evidence. Changes introducing another author's work require that author's permission or a suitable existing license. Do not check boxes or affirm terms on another person's behalf without actual authority. For Studio submissions, equivalent versioned acceptance must be implemented before relying on this workflow; this document does not claim it already exists.
 

@@ -16,7 +16,7 @@ Status: planned, not completed. No fixed delivery date. Keep the first experimen
 
 ## Initial backlog
 
-The tasks below are tracked as GitHub issues for coordination. They are not completed or assigned by their creation. Anyone may propose a PR; routine external acceptance requires maintainer approval and established contribution rights. See [licensing status](LICENSING.md) for proposed terms and specific past merge exceptions; neither a proposal nor a past exception establishes new permissions. Suggested paths are provisional.
+The tasks below are tracked as GitHub issues for coordination. They are not completed or assigned by their creation. Anyone may propose a PR; acceptance rules are in [licensing status](LICENSING.md). Suggested paths are provisional.
 
 | ID | Objective and suggested area | Depends on | Acceptance and validation | Role / size |
 | --- | --- | --- | --- | --- |

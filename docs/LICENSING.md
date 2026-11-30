@@ -19,7 +19,7 @@ These are custom proposals for review, not a recognized standard license, comple
 
 ### Choices requiring review
 
-The confirmed direction is noncommercial reuse, no automatic educational-institution exemption, and maintainer-controlled acceptance. The following details are **proposed**, not prior maintainer decisions:
+The confirmed direction is noncommercial reuse, no automatic educational-institution exemption, maintainer-controlled acceptance, and a volunteer project without monetization (see below). The following details are **proposed**, not prior maintainer decisions:
 
 | Proposed choice | Consequence to review |
 | --- | --- |
@@ -29,6 +29,14 @@ The confirmed direction is noncommercial reuse, no automatic educational-institu
 | Continuing copyright grant while compliant, with a 30-day first-breach cure | An already granted version cannot simply be withdrawn from compliant users by changing future terms. |
 | Limited patent grant and patent-claim termination | Contributors must have authority to grant the covered patent rights; no unrelated portfolio grant is requested. |
 | No copyright assignment or automatic future relicensing | Commercial permissions and future license changes need sufficient rights from affected contributors. |
+| Grants from nonprofit organizations or public bodies treated as donations when nothing commercial is given in exchange | Foundation or education-program funding stays possible; a plain supporters list is not advertising. |
+| A learner's own study is personal learning whatever school they attend; a link alone authorizes no copying, embedding, paid access or commercial reuse | Students of private schools can use Learnoo; the school itself still cannot use the Material commercially. |
+| One standing acceptance per contributor and terms version, with third-party material declared per PR | Less friction than a per-commit affirmation; withdrawal applies only to future submissions. |
+| English text governs over French/Arabic translations | Proposed, not decided. Needs legal review; it does not resolve governing law, forum or contributions from minors. |
+
+#### Decided: the maintainer's own operation of Learnoo
+
+**Maintainer decision, 2026-11-30:** Learnoo is a volunteer project without monetization, for everyone, its maintainer included. The Contributor Terms therefore give the maintainer no operator exception and no broader inbound grant: the official Learnoo service is hosted and distributed under the same noncommercial license as any other recipient. It carries no advertising, sponsorship, paid tier, paid tutoring or monetized videos. It may accept unconditional donations and grants from public bodies or nonprofit organizations to cover hosting and running costs, provided they give no advertising, promotional benefit, access or other benefit in exchange. Any later change would need a separate agreement from every affected contributor, or removal of their work.
 
 A suitably qualified legal reviewer should check the full text, applicable jurisdiction and mandatory rights, the commercial-use boundary, contributor authority (including employers, coauthors and minors), patent language, enforceability, and the separate needs of educational materials and recordings. No legal review or jurisdiction-specific enforceability is claimed here.
 
@@ -47,7 +55,7 @@ Personal acquaintance does not supply a new license grant. The maintainer's deci
 
 1. Review the full proposed texts and explicitly approve their final scope and version. Resolve the proposed choices above and obtain suitable legal review; do not claim that approval of this documentation PR alone settles enforceability.
 2. Inventory the material to be covered, including prior contributions, assets and content. Verify ownership or sufficient permissions; preserve third-party terms and identify anything excluded. Do not label the entire repository covered while known contributions remain unresolved.
-3. Record contributor acceptance using immutable links to the exact approved text and covered commits/revisions, or link reviewed existing permission evidence. This is not satisfied by a maintainer checking a contributor's box. No request has been sent to contributors as part of this drafting task.
+3. Record contributor acceptance using immutable links to the exact approved text (a standing acceptance per terms version, or one naming covered commits/revisions), or link reviewed existing permission evidence. For #120 and #122, the acceptance must name the earlier commits expressly (Contributor Terms, section 6). This is not satisfied by a maintainer checking a contributor's box. No request has been sent to contributors as part of this drafting task.
 4. Adopt through a separate reviewed PR: publish final terms at stable paths, replace the interim LICENSE.md only for material whose rights are established, state the effective version/date and exclusions, update these status statements, CONTRIBUTING.md and the PR template consistently, and remove or archive superseded proposals with clear status.
 5. For educational submissions through Studio, implement and verify equivalent versioned acceptance before relying on it. Obtain separate recording/likeness, privacy or other permissions when needed. This documentation does not implement that product flow or authorize public release.
 

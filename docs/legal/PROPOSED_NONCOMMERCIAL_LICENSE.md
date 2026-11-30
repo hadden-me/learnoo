@@ -12,11 +12,11 @@ This license does not cover third-party dependencies or materials with separate 
 
 Subject to this license, each Licensor grants You a worldwide, royalty-free, nonexclusive copyright license to use, run, host, reproduce, study, modify, translate, display, perform and distribute their Material, including modified versions, solely for Noncommercial Purposes. These permissions continue for the duration of the applicable copyright, unless terminated under section 7. A later license change does not revoke permissions already granted for a version under this license while You comply with it.
 
-“Noncommercial Purposes” means activity that is not directed toward commercial advantage, monetary compensation, sales, advertising revenue, or promotion or operation of a commercial business. Free personal learning, personal experimentation and unpaid volunteer development for a noncommercial project are permitted. Free educational use by a noncommercial institution is permitted only when the use itself is noncommercial.
+“Noncommercial Purposes” means activity that is not directed toward commercial advantage, monetary compensation, sales, advertising revenue, or promotion or operation of a commercial business. Free personal learning, personal experimentation and unpaid volunteer development for a noncommercial project are permitted. Free educational use by a noncommercial institution is permitted only when the use itself is noncommercial. A learner's own study, revision and homework are personal learning whatever school the learner attends, including a commercial one. Sharing a link alone does not authorize copying, embedding, paid access or commercial reuse of the Material.
 
 The following are prohibited under this license: selling or renting the Material; charging for access to it or a service using it; using it in paid courses or tutoring; using it to operate or promote a commercial educational platform or institution; and monetizing it through advertising, sponsorship or bundled paid offerings. Offering access without a separate charge does not make a commercial use noncommercial. Educational purpose, nonprofit status, or directing proceeds to charity does not by itself create an exception.
 
-Voluntary donations that provide no access, service, preferential treatment, advertising or other benefit in exchange, and that support only noncommercial operation, are permitted. Payments described as donations that function as fees are prohibited.
+Voluntary donations that provide no access, service, preferential treatment, advertising or other benefit in exchange, and that support only noncommercial operation, are permitted. Payments described as donations that function as fees are prohibited. A grant from a nonprofit organization or public body that funds only noncommercial operation is treated as a donation, not sponsorship, if it requires no advertising, promotional placement, preferential treatment or other commercial benefit in exchange. Thanking a funder in a plain list of supporters is not advertising.
 
 ## 3. Sharing and modifications
 
@@ -50,3 +50,7 @@ The permissions terminate automatically if You violate this license. If You stop
 To the extent permitted by applicable law, the Material is provided “as is,” without express or implied warranties, including warranties of merchantability, fitness for a particular purpose, accuracy or noninfringement. It is not a guarantee of educational suitability, examination success, security or continuous availability.
 
 To the extent permitted by applicable law, no Licensor is liable for damages arising from the Material or its use, whether in contract, tort or otherwise. This exclusion does not remove liability or mandatory rights that applicable law does not permit to be excluded. If a provision is unenforceable, the remaining provisions continue to apply to the extent permitted by law.
+
+## 9. Language
+
+This license may be offered in English, French and Arabic. A translation is provided for convenience; if versions differ, the English text governs. *(Proposed choice, not decided: the governing language requires legal review. This section does not resolve governing law, forum or contributions from minors.)*

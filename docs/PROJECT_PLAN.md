@@ -1216,7 +1216,7 @@ Required:
 
 # 18. Software Licensing
 
-Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. The [rights notice](../LICENSE.md) remains effective; the custom reuse license and contributor terms are proposals for review, not granted permissions. Anyone may propose a PR; acceptance requires maintainer approval and a documented rights basis. The maintainer's specific exceptions for #120 and #122 do not establish contributor consent or a general exception. See [licensing status and adoption requirements](LICENSING.md).
+Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. The [rights notice](../LICENSE.md) remains effective. Proposed replacement terms, the PR acceptance rule and past merge exceptions are tracked only in [licensing status](LICENSING.md).
 
 # 19. GitHub Governance
 
