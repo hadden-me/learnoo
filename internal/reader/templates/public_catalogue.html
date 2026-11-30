@@ -1,0 +1,8 @@
+{{define "content"}}{{with .Data}}<nav class="breadcrumb" aria-label="{{t "breadcrumb"}}"><a href="{{href "/"}}">{{t "nav.publicHome"}}</a> › <span aria-current="page">{{t "nav.catalogue"}}</span></nav>
+<h1>{{t "nav.catalogue"}}</h1>
+<p>{{t "pub.cat.intro"}}</p>
+{{if .Levels}}{{range .Levels}}<section class="level"><h2>{{pick .Name .NameAr}}</h2><ul class="cards">{{range .Sections}}<li class="card"><a href="{{href .Path}}">{{pick .Name .NameAr}}</a><span class="context">{{with .Current}}{{pick .LabelFr .LabelAr}} ({{t .StateKey}}){{else}}{{t "pub.cat.noCurrent"}}{{end}}</span></li>{{end}}</ul></section>{{end}}
+{{else}}<p>{{t "pub.cat.empty"}}</p>{{end}}
+{{with .Unplaced}}<section aria-labelledby="unplaced-heading"><h2 id="unplaced-heading">{{t "pub.cat.unplaced"}}</h2>
+<p class="hint">{{t "pub.cat.unplacedHint"}}</p>
+{{range .}}<section class="chapter"><h3>{{template "catname" (.Label ui)}}</h3><ul class="cards">{{range .Lessons}}{{template "publesson" .}}{{end}}</ul></section>{{end}}</section>{{end}}{{end}}{{end}}

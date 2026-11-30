@@ -1,0 +1,562 @@
+[
+ {
+  "name": "minimal paragraph",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "strong with math and lang text",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"strong\", \"children\": [{\"type\": \"text\", \"text\": \"gras \"}, {\"type\": \"math\", \"text\": \"x^2\"}]}, {\"type\": \"text\", \"text\": \" عربي\", \"lang\": \"ar\", \"dir\": \"rtl\"}]}]}"
+ },
+ {
+  "name": "arabic document with dir auto",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"ar\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"lang\": \"ar\", \"dir\": \"auto\", \"children\": [{\"type\": \"text\", \"text\": \"نص\"}]}]}"
+ },
+ {
+  "name": "exercise with solution",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"exercise\", \"title\": \"Ex\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"q\"}]}, {\"type\": \"solution\", \"children\": [{\"type\": \"displayMath\", \"text\": \"x=1\"}]}]}]}"
+ },
+ {
+  "name": "empty youtube slot and valid id",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"youtube\", \"title\": \"V\"}, {\"type\": \"youtube\", \"videoId\": \"abcdefghijk\"}]}"
+ },
+ {
+  "name": "allowlisted image",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "deepest accepted nesting (text leaf at depth 11)",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}]}]}]}]}]}]}]}]}]}]}]}"
+ },
+ {
+  "name": "repeated keys in sibling objects and key-like text",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"\\\"text\\\": \\\"x\\\", {\\\"type\\\": [}\"}, {\"type\": \"math\", \"text\": \"\\\\{ a \\\\}\"}]}, {\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "malformed JSON",
+  "valid": false,
+  "source": "{\"schemaVersion\":1,"
+ },
+ {
+  "name": "trailing second document",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]} {}"
+ },
+ {
+  "name": "unknown document field",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}],\"author\":\"x\"}"
+ },
+ {
+  "name": "unknown node field",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"class\": \"x\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "schema version 2",
+  "valid": false,
+  "source": "{\"schemaVersion\": 2, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "approved status",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"approved\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "unsupported language",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"en\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "empty title",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "empty blocks",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": []}"
+ },
+ {
+  "name": "text at block level",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"text\", \"text\": \"a\"}]}"
+ },
+ {
+  "name": "paragraph inside paragraph",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}]}"
+ },
+ {
+  "name": "item outside list",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"item\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}]}"
+ },
+ {
+  "name": "list with paragraph child",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"list\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}]}"
+ },
+ {
+  "name": "solution outside exercise",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"solution\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}]}"
+ },
+ {
+  "name": "empty text leaf",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"\"}]}]}"
+ },
+ {
+  "name": "empty container",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"callout\", \"title\": \"x\", \"children\": []}]}"
+ },
+ {
+  "name": "external image",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"https://example.com/a.png\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "image without alt",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\"}]}"
+ },
+ {
+  "name": "youtube URL instead of id",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"youtube\", \"videoId\": \"https://youtu.be/abcdefghijk\"}]}"
+ },
+ {
+  "name": "media attribute on paragraph",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"src\": \"/static/complex-plane.svg\", \"children\": [{\"type\": \"text\", \"text\": \"a\"}]}]}"
+ },
+ {
+  "name": "invalid lang",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\", \"lang\": \"en\"}]}]}"
+ },
+ {
+  "name": "invalid dir",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\", \"dir\": \"up\"}]}]}"
+ },
+ {
+  "name": "html node type",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"html\", \"text\": \"<script>alert(1)</script>\"}]}"
+ },
+ {
+  "name": "formula over 2000 bytes",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"displayMath\", \"text\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}"
+ },
+ {
+  "name": "one level deeper rejected",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"callout\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}]}]}]}]}]}]}]}]}]}]}]}]}"
+ },
+ {
+  "name": "text value of wrong type",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": 5}]}]}"
+ },
+ {
+  "name": "upper-case key SRC beside allowed src",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\", \"SRC\": \"javascript:alert(1)\"}]}"
+ },
+ {
+  "name": "upper-case key SRC alone",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"SRC\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "long s key ſrc beside allowed src",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\", \"ſrc\": \"javascript:alert(1)\"}]}"
+ },
+ {
+  "name": "long s key ſrc alone",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"ſrc\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "title-case document key",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"Title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "duplicate src (unsafe value last)",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"src\": \"javascript:alert(1)\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "duplicate src (allowed value last)",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"javascript:alert(1)\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "duplicate src spelled with an escape",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\", \"\\u0073rc\": \"javascript:alert(1)\"}]}"
+ },
+ {
+  "name": "duplicate document key",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"approved\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "duplicate key in nested text node",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"a\", \"text\": \"b\"}]}]}"
+ },
+ {
+  "name": "trailing closing brace",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}}"
+ },
+ {
+  "name": "trailing closing bracket",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}]"
+ },
+ {
+  "name": "schema version spelled 1.0",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1.0, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version spelled 1e0",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1e0, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version spelled 1E0",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1E0, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version spelled 10e-1",
+  "valid": false,
+  "source": "{\"schemaVersion\": 10e-1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version spelled 1.00000000000000001",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1.00000000000000001, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version above int64 range",
+  "valid": false,
+  "source": "{\"schemaVersion\": 9223372036854775809, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version below int64 range",
+  "valid": false,
+  "source": "{\"schemaVersion\": -9223372036854775809, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version spelled 1 followed by huge exponent",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1e400, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version null",
+  "valid": false,
+  "source": "{\"schemaVersion\": null, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "top-level objective null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": null, \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "top-level title null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": null, \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "blocks null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": null}"
+ },
+ {
+  "name": "null block element",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [null]}"
+ },
+ {
+  "name": "null block beside a valid one",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}, null]}"
+ },
+ {
+  "name": "node lang null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"lang\": null, \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "node dir null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"dir\": null, \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "node type null",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": null, \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "children null on a text leaf",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\", \"children\": null}]}]}"
+ },
+ {
+  "name": "children null on a youtube slot",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"youtube\", \"videoId\": \"\", \"children\": null}]}"
+ },
+ {
+  "name": "null child element",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}, null]}]}"
+ },
+ {
+  "name": "nested null text in strong",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"strong\", \"children\": [{\"type\": \"text\", \"text\": null}]}]}]}"
+ },
+ {
+  "name": "nested null src on image",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": null, \"alt\": \"Plan\"}]}"
+ },
+ {
+  "name": "number in a text field",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": 1.0, \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "schema version 1 with surrounding whitespace",
+  "valid": true,
+  "source": "{\"schemaVersion\":\n 1 ,\"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"Bonjour\"}]}]}"
+ },
+ {
+  "name": "number-like and null-like text inside strings",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"1.0 1e0 null -0\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"null 1e0 \\\\\\\" 2.5\"}]}]}"
+ },
+ {
+  "name": "uploaded image reference with alt",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"Schéma\"}]}"
+ },
+ {
+  "name": "uploaded image with caption",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"Schéma\", \"caption\": \"Figure 1 : légende\"}]}"
+ },
+ {
+  "name": "fixture image with caption",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\", \"caption\": \"Le plan complexe\"}]}"
+ },
+ {
+  "name": "uploaded and fixture images mixed, nested in callout and solution",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"Plan\"}, {\"type\": \"callout\", \"title\": \"C\", \"children\": [{\"type\": \"image\", \"src\": \"media:12\", \"alt\": \"a\"}]}, {\"type\": \"exercise\", \"title\": \"E\", \"children\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}, {\"type\": \"solution\", \"children\": [{\"type\": \"image\", \"src\": \"media:999999999999999\", \"alt\": \"b\"}]}]}]}"
+ },
+ {
+  "name": "same uploaded image twice",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\"}, {\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"b\"}]}"
+ },
+ {
+  "name": "uploaded image without alt",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\"}]}"
+ },
+ {
+  "name": "uploaded image with empty alt",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"\"}]}"
+ },
+ {
+  "name": "uploaded image alt over 1000 bytes",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}]}"
+ },
+ {
+  "name": "caption over 1000 bytes",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"caption\": \"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}]}"
+ },
+ {
+  "name": "caption outside an image",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"caption\": \"x\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}]}"
+ },
+ {
+  "name": "caption on youtube",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"youtube\", \"caption\": \"x\"}]}"
+ },
+ {
+  "name": "null caption",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"caption\": null}]}"
+ },
+ {
+  "name": "numeric caption",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"caption\": 1}]}"
+ },
+ {
+  "name": "case-folded Caption key",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"Caption\": \"x\"}]}"
+ },
+ {
+  "name": "media id zero",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:0\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with leading zero",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:05\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "negative media id",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:-5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with sign",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:+5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with 16 digits",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:1000000000000000\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "empty media id",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with whitespace",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media: 5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with trailing newline",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\\n\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "upper-case media scheme",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"MEDIA:5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with path",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5/../6\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id with non-ASCII digits",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:٥\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media API URL as src",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/api/media/5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "reader media URL as src",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/learn/lessons/00000000-0000-0000-0000-000000000000/media/5\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "data URL image",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"data:image/png;base64,AAAA\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "uploaded image inside a paragraph",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"children\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\"}]}]}"
+ },
+ {
+  "name": "uploaded image with children",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}]}"
+ },
+ {
+  "name": "media id with 15 digits",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:999999999999999\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "media id above 2^53",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:9007199254740993\", \"alt\": \"a\"}]}"
+ },
+ {
+  "name": "uploaded image with space-only alt",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"   \"}]}"
+ },
+ {
+  "name": "fixture image with whitespace-only alt",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"/static/complex-plane.svg\", \"alt\": \"\\t\\n \"}]}"
+ },
+ {
+  "name": "alt of no-break and ideographic spaces",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \" 　 \"}]}"
+ },
+ {
+  "name": "alt of U+0085 only (Go space, not JS trim)",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"\"}]}"
+ },
+ {
+  "name": "alt of U+FEFF only (JS trim, not Go space)",
+  "valid": false,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"﻿\"}]}"
+ },
+ {
+  "name": "alt with surrounding spaces",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \" Schéma \"}]}"
+ },
+ {
+  "name": "alt of zero-width space is not blank",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"​\"}]}"
+ },
+ {
+  "name": "empty caption on an image (same as absent)",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"image\", \"src\": \"media:5\", \"alt\": \"a\", \"caption\": \"\"}]}"
+ },
+ {
+  "name": "empty caption on a paragraph (same as absent)",
+  "valid": true,
+  "source": "{\"schemaVersion\": 1, \"title\": \"Test technique\", \"language\": \"fr\", \"status\": \"unreviewed\", \"objective\": \"\", \"blocks\": [{\"type\": \"paragraph\", \"caption\": \"\", \"children\": [{\"type\": \"text\", \"text\": \"x\"}]}]}"
+ }
+]

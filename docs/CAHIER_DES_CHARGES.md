@@ -1,5 +1,11 @@
 # Cahier des charges — Learnoo
 
+## Product-completion scope — 2026-11-26
+
+The maintainer expects a usable LMS: teacher-managed courses, curriculum level/section/subject assignment, and a real public/student entry experience. Read [the complete product specification](LMS_PRODUCT_SPEC.md) and [delivery backlog](LMS_DELIVERY_BACKLOG.md), incorporated by the implementation plan. They define the next milestone, not implemented status. Course means a teacher-owned collection of ordered modules/lessons; official curriculum chapters remain administrator-managed. A teacher can create modules and select valid curriculum assignments without creating official subjects/levels. Public homepage, discovery and course CRUD are part of product completion, not optional polish.
+
+The LMS specification moves the Arabic interface (LRN-023) and the public catalogue (LRN-024) from M3 into product completion; their public release still waits for the M3 gates. The status table below is a historical snapshot; consult GitHub for live progress. Core lesson workflows have since been merged, but completion of those issues does not imply the entire LMS is complete.
+
 Status: living project specification. Last updated 2026-11-24.
 
 Where truth lives:
@@ -27,9 +33,9 @@ This is the entry point for every contributor and AI agent: what Learnoo is, who
 
 ## 2. Users and access levels
 
-### 2.1 Proposed model: three account types plus a reviewer permission
+### 2.1 Model: three account types plus a reviewer permission
 
-> **Proposed: awaiting maintainer confirmation.** Recorded as an open decision in [DECISIONS.md](DECISIONS.md#open-decisions). Until it is confirmed, the existing author / reviewer / publisher / administrator permissions in [IMPLEMENTATION_PLAN.md §3](IMPLEMENTATION_PLAN.md#3-updated-internal-studio-access) remain the reference.
+> **Confirmed by the maintainer on 2026-11-24.** Recorded in [DECISIONS.md](DECISIONS.md#role-model).
 
 The product presents three account types. A fourth capability, **Reviewer**, is a permission that an administrator grants to a trusted teacher for specific subjects. It is not a separate account. This keeps the user-facing model simple while preserving the non-negotiable rule that **nobody approves their own lesson**.
 
@@ -51,7 +57,7 @@ The account types are a **presentation** of the existing backend permissions, wh
 
 A reviewer **may** also receive `publisher`, per [CONTENT_AND_EDITORIAL.md](CONTENT_AND_EDITORIAL.md#workflow-and-permissions). Trusted reviewers will usually get both, but reviewing never implies publishing. Administrators review educational content only in subjects they are assigned as reviewers.
 
-"A teacher can submit any course" means: any teacher can draft and submit a lesson for **any subject and chapter that exists in the curriculum catalogue**. Quality is controlled by subject-scoped review, not by restricting who may write. Creating new sections, subjects or chapters is an administrator action; teachers can propose them.
+A teacher may draft and submit a lesson for **any subject and official chapter that exists in the catalogue** (unchanged), and a course within **existing valid curriculum assignments** of its subject. Courses and teacher-owned modules follow the product-completion specification; official catalogue chapters remain separate. Quality is controlled by subject-scoped review, not by restricting who may write. Creating new sections, subjects or chapters is an administrator action; teachers can propose them.
 
 ### 2.2 Permission matrix
 
@@ -106,9 +112,9 @@ Legend: ✅ done · 🟡 in progress / partially done · ⬜ not started · ⛔ 
 | [LRN-003](https://github.com/hadden-me/learnoo/issues/3) | TipTap editor prototype producing restricted JSON | M0 | ⬜ | Must emit the schema in [fixtures/README.md](fixtures/README.md) or a validated adapter |
 | [LRN-004](https://github.com/hadden-me/learnoo/issues/4) | Go + KaTeX renderer validation | M0 | 🟡 | Go renderer selected on evidence; remaining: physical phone + throttled network, real video check |
 | LRN-012 | CI on pull requests | M0 | ⬜ | Proposed; see [ROADMAP](ROADMAP.md#proposed-backlog) |
-| [LRN-005](https://github.com/hadden-me/learnoo/issues/5) | Go/PostgreSQL foundation, sessions, roles | M1 | ⬜ | **Ready:** server skeleton, migrations tooling, users, password hashing, sessions, CSRF, login rate limiting. **Blocked:** permission/role tables until §2 is confirmed |
+| [LRN-005](https://github.com/hadden-me/learnoo/issues/5) | Go/PostgreSQL foundation, sessions, roles | M1 | ⬜ | **Ready:** server skeleton, migrations tooling, users, password hashing, sessions, CSRF, login rate limiting. **Unblocked 2026-11-24:** permission/role tables (role model confirmed) |
 | LRN-013 | Role administration CLI and first admin bootstrap | M1 | ⬜ | Proposed |
-| LRN-014 | Curriculum catalogue seed (Math section) | M1 | ⬜ | Proposed; chapter list needs teacher input |
+| LRN-014 | Curriculum catalogue seed (Math section) | M1 | ⬜ | Proposed; chapter list needs teacher input. Names and order (schema, audit, display) implemented in issue #86; no seed |
 | [LRN-006](https://github.com/hadden-me/learnoo/issues/6) | Lessons, revisions, embedded exercises, media | M1 | ⬜ | Needs LRN-004, LRN-005 |
 | [LRN-007](https://github.com/hadden-me/learnoo/issues/7) | Submit, review, approve, publish | M1 | ⬜ | Needs LRN-006 |
 | [LRN-008](https://github.com/hadden-me/learnoo/issues/8) | Student reader, navigation, bookmarks, search | M1 | ⬜ | Needs LRN-007 |
@@ -124,7 +130,6 @@ Legend: ✅ done · 🟡 in progress / partially done · ⬜ not started · ⛔ 
 | --- | --- | --- |
 | **Contributor terms and licence** ([LICENSING.md](LICENSING.md)) | Merging any external code or content | External PRs cannot be accepted until this is resolved. Resolve this first if outside developers or their AI agents are expected to contribute. |
 | First chapter, named teacher author, **separate** qualified reviewer | LRN-001, real pilot content, LRN-011 | Software can be tested with simulated users, but publication needs two real people. |
-| Confirmation of the role model in §2 | Permission tables in LRN-005; LRN-013 | Role names and grants are fixed in migrations. The rest of LRN-005 can proceed. |
 | Privacy policy, account deletion and retention; email-verification policy; email provider | Public registration (M3) | Some students are minors. |
 | Server capacity measurement, backup target | LRN-010, any deployment | Shared server already runs other workloads. |
 
@@ -156,7 +161,7 @@ Suggested order (each step is one or more small PRs):
 
 1. **Foundation** — LRN-005 (server, migrations, sessions, CSRF, password hashing, role tables, and basic login abuse protection: rate limiting, enumeration-safe errors, session rotation; required before any login is reachable outside loopback, even for invited pilot users) + LRN-013 (CLI to create the first admin and grant/revoke `author`, `reviewer` per subject, `publisher` and `administrator` independently).
 2. **Catalogue** — LRN-014 seed of section → subject → chapters.
-3. **Lessons** — LRN-006 revisions with immutable submitted snapshots, one active draft per lesson, safe image upload.
+3. **Lessons** — LRN-006 revisions with immutable submitted snapshots, one active candidate per lesson (draft, in review, or approved but unpublished), safe image upload.
 4. **Workflow** — LRN-007 submit / request changes / approve / publish with transactional publication and audit, recording author and reviewer on each revision; Studio integrates the LRN-003 editor.
 5. **Students** — LRN-008 registration (invited pilot users), navigation, protected reader showing basic author/reviewer credit, bookmarks, title search; LRN-015 error reports.
 6. **Safety** — LRN-009 withdraw / unpublish / restore.
@@ -296,7 +301,10 @@ Use `learnoo-editorial-invariants` for revision/workflow work, `learnoo-security
 | --- | --- |
 | Section | BAC track, e.g. Mathématiques, Sciences expérimentales |
 | Subject | Discipline within a section, e.g. mathematics |
-| Chapter | Ordered group of lessons; what users may call a "course" |
+| Chapter | Official curriculum topic, maintained by administrators |
+| Course | Teacher-owned collection of ordered modules and lessons, with reviewed revisions |
+| Module | Teacher-owned organizational group within a course |
+| Level | Educational stage/year; distinct from a BAC section |
 | Lesson | Stable identity (URL, bookmarks) pointing to one published revision |
 | Revision | Snapshot of a lesson's content; immutable once submitted |
 | Studio | Teacher and reviewer web application (React/TipTap) |

@@ -23,11 +23,41 @@ jobs:
     timeout-minutes: 20
     env:
       LEARNOO_TEST_PORT: "18080"
+      # Database-backed Go tests (LRN-005). REQUIRE makes them fail, not skip,
+      # if the database is unavailable. Disposable CI-only service; no secret.
+      LEARNOO_TEST_DATABASE_URL: postgres://learnoo@127.0.0.1:5432/learnoo_test?sslmode=disable
+      LEARNOO_REQUIRE_DB_TESTS: "1"
+    # The postgres image initializes its cluster with the en_US.utf8 locale.
+    # Locale-sensitive SQL (reader_fold, migration 0008) is also tested in
+    # databases the test creates with LC_CTYPE 'C' and 'en_US.UTF-8'
+    # (internal/reader/fold_test.go), which needs the service role's CREATEDB.
+    services:
+      postgres:
+        image: postgres:16.13
+        env:
+          POSTGRES_USER: learnoo
+          POSTGRES_DB: learnoo_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U learnoo -d learnoo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: No AI attribution in commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/check-attribution.sh "$BASE_SHA" "$HEAD_SHA"
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -40,6 +70,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/studio/package-lock.json
 
       - name: Install locked npm dependencies
         run: npm ci --ignore-scripts
@@ -55,6 +88,27 @@ jobs:
       - name: Design contrast
         run: npm run design:contrast
 
+      - name: Install locked Studio dependencies
+        working-directory: web/studio
+        run: npm ci --ignore-scripts
+
+      - name: Studio typecheck
+        working-directory: web/studio
+        run: npm run typecheck
+
+      - name: Studio tests
+        working-directory: web/studio
+        run: npm test
+
+      - name: Studio build
+        working-directory: web/studio
+        run: npm run build
+
+      # The deployment rehearsal tests (LRN-010) run deploy/*.sh with the
+      # runner's PostgreSQL client tools; fail early and clearly without them.
+      - name: PostgreSQL client tools
+        run: psql --version && pg_dump --version && pg_restore --version
+
       - name: Go tests
         run: go test ./...
 
@@ -67,6 +121,9 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
+      - name: Reader browser tests
+        run: npm run test:reader
+
       - name: Upload browser test results on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -75,3 +132,27 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # LRN-010: the application image builds (no push, no registry, no secrets).
+  image:
+    name: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the application image
+        run: docker build --tag learnoo:ci .
+
+      - name: Image runs as non-root and ships only the server
+        run: |
+          test "$(docker image inspect learnoo:ci --format '{{.Config.User}}')" = "65532:65532"
+          cid="$(docker create learnoo:ci)"
+          files="$(docker export "$cid" | tar -t)"
+          docker rm "$cid" >/dev/null
+          echo "$files" | grep -qx 'usr/local/bin/learnoo-server'
+          if echo "$files" | grep -q renderer; then echo "renderer found in image" >&2; exit 1; fi
+

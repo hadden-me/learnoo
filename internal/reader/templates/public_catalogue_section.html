@@ -1,0 +1,8 @@
+{{define "content"}}{{with .Data}}<nav class="breadcrumb" aria-label="{{t "breadcrumb"}}"><a href="{{href "/"}}">{{t "nav.publicHome"}}</a> › <a href="{{href "/catalogue"}}">{{t "nav.catalogue"}}</a> › <span>{{pick .LevelName .LevelNameAr}}</span> › <span aria-current="page">{{pick .Name .NameAr}}</span></nav>
+<p class="eyebrow">{{pick .LevelName .LevelNameAr}}</p>
+<h1>{{pick .Name .NameAr}}</h1>
+{{template "edition" .}}
+{{if .Edition}}<section aria-labelledby="subjects-heading"><h2 id="subjects-heading">{{t "pub.subjects"}}</h2>
+{{if .Subjects}}{{$q := .EditionQuery}}{{$base := .Path}}<ul class="cards">{{range .Subjects}}<li class="card"><a href="{{href $base "/" .Code $q}}">{{template "catname" (.Label ui)}}</a><span class="context">{{if .Empty}}{{t "pub.sec.subjectEmpty"}}{{else}}{{t "pub.counts" (tn "count.courses" .Courses) (tn "count.lessons" .Lessons)}}{{end}}</span></li>{{end}}</ul>
+{{else}}<p>{{t "pub.sec.noSubject"}}</p>{{end}}</section>{{end}}
+{{template "earlier" .}}{{end}}{{end}}

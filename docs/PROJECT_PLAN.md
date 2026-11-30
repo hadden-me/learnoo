@@ -1,5 +1,9 @@
 # Learnoo — Project Plan
 
+## Reading this plan after the LMS specification amendment
+
+The [LMS product specification](LMS_PRODUCT_SPEC.md) makes the course model and complete public/student/teacher journeys explicit. It is incorporated by [the implementation plan](IMPLEMENTATION_PLAN.md), which remains authoritative. This plan supplies broader direction; its historical phase descriptions are not evidence that features exist. Teacher-managed courses are distinct from official chapters and individual lessons. See [the delivery map](LMS_DELIVERY_BACKLOG.md) before treating any milestone as complete.
+
 Status: proposed product and technical baseline, pending prototype validation.
 
 This document describes Learnoo's mission, product requirements, and long-term direction. The [implementation plan](IMPLEMENTATION_PLAN.md) narrows the current scope and overrides older recommendations below where necessary. Update these documents in place; Git tracks their history.
@@ -854,7 +858,7 @@ Restore actions should be audited.
 
 # 13. Exercise Architecture
 
-For the pilot, exercise questions and worked solutions live inside the immutable lesson revision. They are reviewed and published as part of that lesson. There is one active draft/review candidate per lesson, with draft-save version checks and a transactional publication-base comparison.
+For the pilot, exercise questions and worked solutions live inside the immutable lesson revision. They are reviewed and published as part of that lesson. There is one active candidate per lesson (a draft, a revision in review, or an approved revision not yet published or withdrawn), with draft-save version checks and a transactional publication-base comparison.
 
 Independent exercise identities, reusable exercise banks, pinned exercise dependencies and cross-lesson withdrawal lookup are future expansion features, not pilot requirements. Examination reproduction rights must be verified before publishing third-party materials.
 

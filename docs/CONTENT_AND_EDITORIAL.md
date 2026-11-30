@@ -1,5 +1,9 @@
 # Content and editorial rules
 
+## Course scope
+
+These safeguards extend to courses as specified in [LMS_PRODUCT_SPEC.md](LMS_PRODUCT_SPEC.md#5-publication-and-withdrawal-safety): immutable submitted course structure/metadata, independent course and lesson approval, atomic publication, versioned curriculum references, audited lifecycle events and immediate withdrawal dependency checks. A course snapshot references exact eligible lesson revisions; replacing a standalone published revision must not silently change a reviewed course. Course entities are planned work, not already implemented. The final "Schema work" paragraph describes the earlier prototype and is extended by this milestone.
+
 ## Content contract
 
 Prototype paragraph, heading, list, image, inline/block mathematics, YouTube embed, and typed callout/worked-example blocks. Embed exercise questions and worked solutions directly in the lesson snapshot for the pilot. Markdown import/export is deferred.
@@ -37,7 +41,7 @@ Withdraw the affected lesson revision with a reason, block it from publication/r
 
 ## One active candidate
 
-Allow only one open draft/review candidate per lesson, enforced by a database constraint. Submission makes content immutable. A changes-requested revision is retained while a new successor draft is created. Use optimistic version checks on draft saves and a locked current-publication comparison at publish time. Two browser tabs must not silently overwrite one another.
+Allow only one open candidate per lesson, enforced by a database constraint: a draft, a revision in review, or an approved revision awaiting publication. An approved revision blocks another draft until it is published or withdrawn; once published it never blocks again, even when the pointer later moves away or back to it. Submission makes content immutable. A changes-requested revision is retained while a new successor draft is created. Use optimistic version checks on draft saves and a locked current-publication comparison at publish time. Two browser tabs must not silently overwrite one another.
 
 ## Attribution and rights
 

@@ -1,5 +1,11 @@
 # Learnoo — Implementation Plan
 
+## Product-completion amendment — 2026-11-26
+
+The next implementation objective is the complete teacher/course/student experience in [LMS_PRODUCT_SPEC.md](LMS_PRODUCT_SPEC.md), delivered through [LMS_DELIVERY_BACKLOG.md](LMS_DELIVERY_BACKLOG.md). This amendment incorporates that specification into this plan and supersedes narrower prototype-era omissions below for course management, curriculum selection, homepage/discovery, student navigation and the supporting administrator UI. The original internal workflow remains the foundation, not the definition of the finished LMS. Working defaults in the specification are explicitly identified and must not be represented as separately confirmed decisions. Existing security/editorial invariants still apply. Public launch and real curriculum content retain their external gates. Later advanced features explicitly excluded by the specification remain deferred.
+
+The revision fields below that mention applicable curriculum assignments and their versions are superseded by spec §2 "Curriculum integrity": a lesson revision stores only its subject and chapter, and edition listing follows from the chapter. Historical phase lists below describe the prototype baseline. Read them through this amendment; do not use their omissions to drop an LMS acceptance journey.
+
 Status: agreed direction for technical prototyping.
 
 Base document: [Project plan](PROJECT_PLAN.md).
@@ -141,7 +147,7 @@ Phase 2 adds richer reviewer dashboards, assignments, notifications and advanced
 
 Minimum revision conflict handling is part of Phase 1.
 
-Every draft records a `base_revision_id`. Allow one active draft/review candidate per lesson, enforced in the database. Use version-checked draft saves to prevent lost updates between browser tabs.
+Every draft records a `base_revision_id`. Allow one active candidate per lesson (a draft, a revision in review, or an approved revision not yet published or withdrawn), enforced in the database. Use version-checked draft saves to prevent lost updates between browser tabs.
 
 When publishing, the backend must verify that the revision was created against the expected published version or has undergone an explicit, audited reconciliation.
 

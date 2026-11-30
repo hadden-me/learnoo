@@ -1,0 +1,11 @@
+{{define "content"}}{{with .Data}}{{$sec := .Section}}<nav class="breadcrumb" aria-label="{{t "breadcrumb"}}"><a href="{{href "/"}}">{{t "nav.publicHome"}}</a> › <a href="{{href "/catalogue"}}">{{t "nav.catalogue"}}</a> › <span>{{pick $sec.LevelName $sec.LevelNameAr}}</span> › <a href="{{href $sec.Path $sec.EditionQuery}}">{{pick $sec.Name $sec.NameAr}}</a> › <span aria-current="page">{{template "catname" (.Label ui)}}</span></nav>
+<p class="eyebrow">{{pick $sec.LevelName $sec.LevelNameAr}} › {{pick $sec.Name $sec.NameAr}}</p>
+<h1>{{template "catname" (.Label ui)}}</h1>
+{{template "edition" $sec}}
+<section aria-labelledby="courses-heading"><h2 id="courses-heading">{{t "pub.courses"}}</h2>
+{{if .Courses}}<ul class="cards">{{range .Courses}}{{template "pubcourse" .}}{{end}}</ul>
+{{else}}<p>{{t "pub.subj.noCourse"}} <a href="{{href "/catalogue"}}">{{t "pub.browse"}}</a></p>{{end}}</section>
+<section aria-labelledby="lessons-heading"><h2 id="lessons-heading">{{t "pub.lessons"}}</h2>
+{{if .Chapters}}<p class="hint">{{t "pub.subj.lessonsHint"}}</p>{{range .Chapters}}<section class="chapter"><h3>{{template "catname" (.Label ui)}}</h3><ul class="cards">{{range .Lessons}}{{template "publesson" .}}{{end}}</ul></section>{{end}}
+{{else}}<p>{{t "pub.subj.noLesson"}}</p>{{end}}<p class="hint">{{t "pub.subj.unplacedHint" (link (href "/catalogue") (t "pub.subj.catalogueLink"))}}</p></section>
+{{end}}{{end}}

@@ -1,0 +1,31 @@
+{
+  "description": "Proposed mobile performance budget for the fixture lesson (/lesson) in CI (issue #61). Initial limits are based on cold throttled Chromium measurements and await maintainer confirmation.",
+  "target": "/lesson",
+  "profile": {
+    "viewport": {
+      "width": 375,
+      "height": 812
+    },
+    "network": {
+      "name": "Fast 3G",
+      "latencyMs": 150,
+      "downloadBytesPerSec": 204800,
+      "uploadBytesPerSec": 96000
+    },
+    "samples": 3
+  },
+  "budgets": {
+    "bytes": {
+      "total": 430080,
+      "html": 8192,
+      "css": 45056,
+      "js": 296960,
+      "fonts": 92160
+    },
+    "timing": {
+      "textDisplayMs": 1500,
+      "formulasDisplayMs": 4000
+    },
+    "cls": 0.1
+  }
+}
