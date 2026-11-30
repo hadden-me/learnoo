@@ -43,9 +43,9 @@ The experiment uses Go 1.25+, KaTeX 0.19.1 and Playwright 1.65.1; see [developme
 
 The initial pilot is **Tunisian BAC Mathematics section → mathematics**. Teachers have expressed interest, but no author or independent reviewer is confirmed. The first chapter and lesson remain to be selected; technical fixtures must be labeled unreviewed.
 
-Commercial use of the project's original code and educational content is prohibited without permission, including use by commercial educational institutions. See the [rights notice](LICENSE.md). A complete reuse license and contributor terms are pending; this is not an open-source license.
+Learnoo's intended model is source-available for noncommercial use, with commercial use prohibited, including by commercial educational institutions. The current [rights notice](LICENSE.md) does not yet grant general noncommercial reuse rights. The [proposed license and contributor terms](docs/LICENSING.md) are awaiting review and adoption; they are not effective and this is not OSI-defined open source.
 
-Planning feedback and issue discussions are welcome now. Acceptance of external code and educational contributions is deferred until those terms are established. See [contribution guidance](CONTRIBUTING.md).
+Anyone may discuss an issue, fork the repository and propose a pull request. Acceptance requires the maintainer's approval and review of contribution rights, security, tests and project scope. Previously merged exceptions do not imply contributor consent to new terms. See [contribution guidance](CONTRIBUTING.md).
 
 Contributor pull requests will target `develop` and require approval from **@hadden-me**. `main` is the stable branch; `develop` is integration. Both branches require pull requests and block force pushes/deletion. Contributor changes require the owner’s code-owner approval; the owner has a documented PR-only review exception for their own changes. See [the workflow](CONTRIBUTING.md).
 

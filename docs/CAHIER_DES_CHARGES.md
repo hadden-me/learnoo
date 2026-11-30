@@ -128,7 +128,7 @@ Legend: ✅ done · 🟡 in progress / partially done · ⬜ not started · ⛔ 
 
 | Blocker | Blocks | Why it matters |
 | --- | --- | --- |
-| **Contributor terms and licence** ([LICENSING.md](LICENSING.md)) | Merging any external code or content | External PRs cannot be accepted until this is resolved. Resolve this first if outside developers or their AI agents are expected to contribute. |
+| **Contributor terms and licence** ([LICENSING.md](LICENSING.md)) | Routine external acceptance and public reuse | PR proposals are open; acceptance requires maintainer approval and a documented rights basis. Specific past merge exceptions do not establish consent. Replacement terms are proposed, not effective. |
 | First chapter, named teacher author, **separate** qualified reviewer | LRN-001, real pilot content, LRN-011 | Software can be tested with simulated users, but publication needs two real people. |
 | Privacy policy, account deletion and retention; email-verification policy; email provider | Public registration (M3) | Some students are minors. |
 | Server capacity measurement, backup target | LRN-010, any deployment | Shared server already runs other workloads. |
@@ -226,7 +226,7 @@ Each task is one GitHub issue. Its state is a label. **Exactly one `status:*` la
    - **Decision blockers** (⛔ or §3.3) block only the part they name. Build the ready part; leave the blocked part out and say so in the PR rather than guessing the decision.
    - **Educational validation** (real author, independent reviewer, curriculum alignment) is never simulated or claimed. It blocks publishing real lessons, not building the software.
    - If it is unclear which kind a dependency is, ask on the issue.
-4. Branch from `develop` (`feat/LRN-xxx-…`, `fix/…`, `docs/…`), replace `status:ready` with `status:in-progress`, and link the branch in an issue comment. External PRs cannot be merged until contributor terms exist (§3.3).
+4. Branch from `develop` (`feat/LRN-xxx-…`, `fix/…`, `docs/…`), replace `status:ready` with `status:in-progress`, and link the branch in an issue comment. Before accepting an external PR, review its rights basis and the current licensing status (§3.3); do not generalize the recorded past exceptions.
 
 ### 5.3 What a ready issue contains
 

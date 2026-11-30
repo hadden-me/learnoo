@@ -1,14 +1,14 @@
 # Contributing to Learnoo
 
-The project is preparing its first prototype. Start with [README](README.md), [requirements](docs/REQUIREMENTS.md), and [the backlog](docs/ROADMAP.md).
+Start with [README](README.md), [requirements](docs/REQUIREMENTS.md), and [the backlog](docs/ROADMAP.md). GitHub issues carry live task ownership and status.
 
-Planning feedback, issue discussions, and expressions of interest are welcome. Acceptance of external code and educational contributions is deferred until complete [licensing and inbound contribution terms](docs/LICENSING.md) are established. Do not submit third-party teaching material without permission or publish student information.
+Anyone may discuss issues, fork the repository and propose a PR. No submission is automatically accepted: @hadden-me decides whether to request changes, accept or decline it. PR approval and contribution rights are separate requirements. The [licensing status](docs/LICENSING.md) identifies the current notice, proposed replacement terms and outstanding rights evidence. Do not submit third-party teaching material without permission or publish student information.
 
 ## Development workflow
 
 Follow the [working protocol](docs/CAHIER_DES_CHARGES.md#5-working-protocol-for-contributors-and-ai-agents): get assigned on the GitHub issue before starting, keep shared contracts in their documented home, and end every pull request with a handoff.
 
-Use focused branches and pull requests. Describe the problem, resulting behavior, relevant acceptance criteria, and validation. The maintainer reviews merges. CODEOWNERS requests review; repository protection settings must separately enforce it.
+Use focused branches and pull requests. Describe the problem, resulting behavior, relevant acceptance criteria, and validation. Identify your original work and any third-party material, license or permission evidence. The maintainer reviews correctness, security, compatibility with Go/PostgreSQL/server-rendered reader and React/TypeScript/TipTap Studio, tests, scope and rights. A PR may be accepted, returned for specific changes or declined with a reason. CODEOWNERS requests review; repository protection settings must separately enforce it.
 
 Tests should cover meaningful risks: authorization, submitted-content immutability, publication races, lesson withdrawal, rendering safety, and recovery. Avoid broad scaffolding or unrelated dependencies. Document runnable setup when the prototype exists.
 
@@ -34,7 +34,7 @@ Be respectful, specific, and constructive. Discuss the work rather than attackin
 
 ## Branches and pull requests
 
-The code/content contribution workflow below applies once contributor terms are finalized; those submissions are not yet accepted. Planning discussions are welcome now.
+The proposal workflow is open. Before accepting an external contribution, record its rights basis and maintainer approval; do not infer permission from personal acquaintance, silence or passing CI. The specific maintainer-authorized merges of #120 and #122 are documented in [licensing status](docs/LICENSING.md), with their rights limitations. They are not a standing waiver for future PRs. The proposed contributor terms are not effective and must not be presented as already accepted.
 
 Fork this repository and create a feature branch from `develop`. Open a pull request targeting `develop`; explain the change and validation. Do not request direct pushes to `main` or `develop`. The sole code owner is @hadden-me; their approval is required for contributor changes. Release pull requests go from `develop` to `main`.
 

@@ -179,5 +179,5 @@ None in the application. One wrong assumption in the new spec was corrected befo
 - **Shared-server rehearsal** (#10): deployment, proxy, backup, restore and rollback on the real host.
 - **Pilot** (#11): real teachers, reviewers and students.
 - **Real curriculum content** (#1, #86): authoritative curriculum seed and real lessons, with teacher confirmation.
-- **Contributor terms and licensing**: undecided ([LICENSING.md](LICENSING.md)).
+- **Contributor terms and licensing**: noncommercial direction confirmed; replacement terms proposed, not effective, and legacy permissions still require evidence ([LICENSING.md](LICENSING.md)).
 - **Merging**: done in the recorded order, with CI on each final head. Nothing is released to `main` or deployed.

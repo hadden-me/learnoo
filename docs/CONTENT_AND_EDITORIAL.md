@@ -45,7 +45,7 @@ Allow only one open candidate per lesson, enforced by a database constraint: a d
 
 ## Attribution and rights
 
-Retain author/reviewer credit from the first release. Validate curriculum alignment, factual accuracy, clarity, and reproduction permissions. External contribution terms and licensing must be established before accepting external submissions. AI-assisted materials require human educational review.
+Retain author/reviewer credit from the first release. Validate curriculum alignment, factual accuracy, clarity, and reproduction permissions. Before accepting or publishing external educational material, establish its reproduction permissions and applicable contribution terms. The code-merge exceptions recorded in [licensing status](LICENSING.md) do not authorize educational publication, recordings or new license grants. AI-assisted materials require human educational review.
 
 ## Schema work
 

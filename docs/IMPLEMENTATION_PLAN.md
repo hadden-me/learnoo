@@ -469,7 +469,7 @@ Cloudflare will cache public pages and static assets, but not authenticated educ
 
 # 14. Licensing and Contribution Rights
 
-Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. The [rights notice](../LICENSE.md) is interim; a complete reuse license and contributor terms are pending. External code/content acceptance is deferred while planning feedback is welcome. See [licensing status](LICENSING.md). No custom license draft is adopted.
+Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. The [rights notice](../LICENSE.md) remains effective; the custom reuse license and contributor terms are proposals for review, not granted permissions. Anyone may propose a PR; acceptance requires maintainer approval and a documented rights basis. The maintainer's specific exceptions for #120 and #122 do not establish contributor consent or a general exception. See [licensing status and adoption requirements](LICENSING.md).
 
 # 15. Prototype Milestone
 

@@ -39,7 +39,7 @@ Baseline: PROJECT_PLAN.md and IMPLEMENTATION_PLAN.md. Updated 2026-11-23. This f
 | Exact content schema and SQL migrations | Implementer | Relevant workflow implementation |
 | Email provider and verification-before-reading policy | Maintainer + implementer | Public registration |
 | Runtime/library versions | Implementer | Prototype setup |
-| Complete reuse/contribution terms and future video agreements | Maintainer + suitable reviewer | Before monetized distribution or broader legal commitments |
+| Adopt reviewed reuse/contribution terms; establish legacy permissions; separate video agreements | Maintainer + suitable reviewer | Before representing reuse rights as granted or publishing material needing additional permissions |
 | Brand, domain, visual design | Maintainer + designer | Public pilot |
 | Resource limits, backup retention and recovery targets (values listed in [Deployment and recovery](#deployment-and-recovery-lrn-010)) | Infrastructure maintainer | Shared-server deployment |
 | Privacy, deletion and retention policy | Maintainer + suitable reviewer | Public registration |
@@ -65,7 +65,7 @@ Use the founder's personal repository initially. A GitHub organization can follo
 
 ## Rights and contributions
 
-Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. Publish an interim rights notice, not the unreviewed custom license draft. Complete reuse and inbound contribution terms remain pending; external code/content acceptance is deferred. Planning discussion is open.
+Commercial use of original code and educational content is prohibited without permission, including commercial educational institutions. The interim rights notice remains effective. The former blanket deferral of external submissions is superseded by the [2026-11-30 contribution-policy reconciliation](#contribution-policy-reconciliation--2026-11-30): PR proposals are welcome, acceptance is controlled by the maintainer, and rights must be established separately. New custom terms are proposed for review, not adopted.
 
 ## Brand asset
 
@@ -616,3 +616,11 @@ Implementer choices on 2026-11-27, **solution behaviour proposed, awaiting maint
 - **Automated checks** (prove styles and markup, not pagination): `tests/browser/renderer.spec.mjs` under print emulation checks the solution content visible, controls hidden, the video link before and after the player loads (YouTube requests intercepted, no other external request), the computed `break-inside` and the Arabic and formula directions; `tests/browser-reader/reader.spec.mjs` checks the student controls hidden and the credit and solution kept.
 - **PDF inspection** (separate evidence): the test writes `test-results/lesson-print.pdf`, `lesson-print-video-loaded.pdf` and `bidi-print.pdf` (Chromium, default A4/Letter). Inspected on 2026-11-28: the fixture lesson prints on 3 pages, the figure moves whole to page 2 rather than splitting, no formula or exercise is cut, the solution prints expanded, the video link appears in both PDFs, and the Arabic fixture prints right to left with left-to-right formulas on one page. One fixture and one browser only.
 - **Not done:** a teacher or student has not checked a printed lesson; that check is required before this is considered complete.
+
+## Contribution-policy reconciliation — 2026-11-30
+
+The maintainer confirmed that anyone may propose changes through a fork and PR, but only the maintainer may accept changes. The desired reuse policy permits noncommercial use and forbids commercial use, including commercial educational institutions. The appropriate public description is source-available, not OSI-defined open source.
+
+PRs [#120](https://github.com/hadden-me/learnoo/pull/120) and [#122](https://github.com/hadden-me/learnoo/pull/122) were merged under explicit, specific maintainer authorization despite contributor acceptance not yet being obtained. That approval is a merge decision, not evidence of a new rights grant. It neither establishes a standing exception nor changes educational publication safeguards. The obsolete unadopted proposal [#72](https://github.com/hadden-me/learnoo/pull/72) was closed; [#123](https://github.com/hadden-me/learnoo/pull/123) promoted the integrated code to main without deployment or finalizing licensing.
+
+For [#124](https://github.com/hadden-me/learnoo/issues/124), the maintainer explicitly requested custom license and contributor terms **for review**, an exception to the instruction against drafting legal agreements for this task only. The proposal is linked from [LICENSING.md](LICENSING.md). It is not adopted, professionally reviewed, or evidence of contributor acceptance. Its source-sharing, donation, patent and termination provisions are proposed choices requiring review, not previously confirmed decisions. The effective rights notice remains in place until adoption and sufficient rights are established.
