@@ -119,6 +119,7 @@ var ar = map[string]string{
 	"subject.noChapter":          "دون فصل",
 	"credit.writtenBy":           "تأليف {0}",
 	"credit.reviewedBy":          "راجعه ووافق عليه {0}",
+	"credit.reviewedOn":          "رُوجع في {0}",
 	"credit.courseBy":            "صمّم الدورة {0}",
 	"credit.structureReviewedBy": "راجع البنية ووافق عليها {0}",
 	"bookmark.add":               "حفظ",

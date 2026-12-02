@@ -3,6 +3,8 @@ package studioapi
 import (
 	"errors"
 	"net/http"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/hadden-me/learnoo/internal/auth"
@@ -35,6 +37,7 @@ func (h *Handlers) registerPublishing(mux *http.ServeMux) {
 	guard("GET /api/lessons/{lesson}/publication",
 		[]permissions.Permission{permissions.Publisher, permissions.Administrator}, h.lessonPublication)
 	guard("GET /api/admin/lessons", []permissions.Permission{permissions.Administrator}, h.adminLessons)
+	guard("GET /api/admin/lessons/due-review", []permissions.Permission{permissions.Administrator}, h.adminLessonsDueReview)
 }
 
 type publishQueueItemJSON struct {
@@ -250,6 +253,112 @@ func (h *Handlers) adminLessons(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		Lessons []adminLessonJSON `json:"lessons"`
 	}{out})
+}
+
+type dueLessonJSON struct {
+	LessonID            int64      `json:"lessonId"`
+	PublicID            string     `json:"publicId"`
+	SubjectCode         string     `json:"subjectCode"`
+	Language            string     `json:"language"`
+	Title               string     `json:"title"`
+	RevisionID          int64      `json:"revisionId"`
+	RevisionNumber      int        `json:"revisionNumber"`
+	ApprovedBy          int64      `json:"approvedBy"`
+	ApproverName        string     `json:"approverName"`
+	ApprovedAt          time.Time  `json:"approvedAt"`
+	DueByAge            bool       `json:"dueByAge"`
+	DueByCurriculum     bool       `json:"dueByCurriculum"`
+	CurriculumChangedAt *time.Time `json:"curriculumChangedAt"`
+}
+
+func parseDueReviewQuery(q url.Values) (review.DueForReviewOptions, int, bool) {
+	opts := review.DueForReviewOptions{MaxAge: review.DefaultReReviewAge}
+	days := review.DefaultReReviewAgeDays
+	for key, values := range q {
+		if len(values) != 1 || values[0] == "" {
+			return review.DueForReviewOptions{}, 0, false
+		}
+		v := values[0]
+		switch key {
+		case "maxAgeDays":
+			n, ok := parseNonNegativeInt(v, review.MaxReReviewAgeDays)
+			if !ok {
+				return review.DueForReviewOptions{}, 0, false
+			}
+			days = n
+			if n == 0 {
+				opts.DisableAgeCheck = true
+				opts.MaxAge = 0
+			} else {
+				opts.DisableAgeCheck = false
+				opts.MaxAge = time.Duration(n) * 24 * time.Hour
+			}
+		case "subject":
+			if !review.ValidSubjectCode(v) {
+				return review.DueForReviewOptions{}, 0, false
+			}
+			opts.SubjectCode = v
+		default:
+			return review.DueForReviewOptions{}, 0, false
+		}
+	}
+	return opts, days, true
+}
+
+func parseNonNegativeInt(s string, max int) (int, bool) {
+	if s == "" || (len(s) > 1 && s[0] == '0') {
+		return 0, false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, false
+		}
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 || n > max {
+		return 0, false
+	}
+	return n, true
+}
+
+func (h *Handlers) adminLessonsDueReview(w http.ResponseWriter, r *http.Request) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		badRequest(w, "Malformed query parameters.")
+		return
+	}
+	opts, days, ok := parseDueReviewQuery(query)
+	if !ok {
+		badRequest(w, "Optional query parameters, each at most once and not empty: maxAgeDays (integer 0 to 36500; 0 checks curriculum changes only) and subject (a subject code).")
+		return
+	}
+	list, err := h.Review.DueForReview(r.Context(), permissions.UserActor(actor(r)), opts)
+	if err != nil {
+		h.writeReadError(w, "due for review", err)
+		return
+	}
+	out := make([]dueLessonJSON, len(list))
+	for i, l := range list {
+		out[i] = dueLessonJSON{
+			LessonID:            l.LessonID,
+			PublicID:            l.PublicID,
+			SubjectCode:         l.SubjectCode,
+			Language:            l.Language,
+			Title:               l.Title,
+			RevisionID:          l.RevisionID,
+			RevisionNumber:      l.RevisionNumber,
+			ApprovedBy:          l.ApprovedBy,
+			ApproverName:        l.ApproverName,
+			ApprovedAt:          l.ApprovedAt,
+			DueByAge:            l.DueByAge,
+			DueByCurriculum:     l.DueByCurriculum,
+			CurriculumChangedAt: l.CurriculumChangedAt,
+		}
+	}
+	writeJSON(w, http.StatusOK, struct {
+		MaxAgeDays int             `json:"maxAgeDays"`
+		Lessons    []dueLessonJSON `json:"lessons"`
+	}{MaxAgeDays: days, Lessons: out})
 }
 
 // writeReadError maps errors of the read endpoints above. Their permissions

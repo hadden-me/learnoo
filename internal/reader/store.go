@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -121,9 +122,10 @@ type Lesson struct {
 	RevisionNumber int
 	Objectives     string
 	Document       rendering.Document
-	AuthorName     string
-	ReviewerName   string // the approving reviewer; empty if none recorded
-	Bookmarked     bool
+	AuthorName   string
+	ReviewerName string     // the approving reviewer; empty if none recorded
+	ReviewedAt   *time.Time // approval timestamp of the published revision; nil if none recorded
+	Bookmarked   bool
 }
 
 // Bookmark is a saved lesson. Available is false when the lesson is no
@@ -221,16 +223,16 @@ func (s *Store) Lesson(ctx context.Context, userID int64, publicID string) (Less
 		SELECT `+summaryColumns+`, p.lesson_id, p.revision_id,
 		       (SELECT lr.revision_number FROM lesson_revisions lr WHERE lr.id = p.revision_id),
 		       p.objectives, p.content::text,
-		       au.display_name,
-		       (SELECT ru.display_name FROM review_decisions d JOIN users ru ON ru.id = d.reviewer_id
-		         WHERE d.revision_id = p.revision_id AND d.action = 'approve'),
+		       au.display_name, ru.display_name, d.decided_at,
 		       EXISTS (SELECT 1 FROM bookmarks b WHERE b.user_id = $2 AND b.lesson_id = p.lesson_id)
 		  FROM reader_published_lessons p`+summaryJoins+`
 		  JOIN users au ON au.id = p.author_id
+		  LEFT JOIN review_decisions d ON d.revision_id = p.revision_id AND d.action = 'approve'
+		  LEFT JOIN users ru ON ru.id = d.reviewer_id
 		 WHERE p.public_id = $1::uuid`, publicID, userID).Scan(
 		&l.PublicID, &l.Title, &l.Language, &l.SubjectCode, &l.SubjectNames.Fr, &l.SubjectNames.Ar,
 		&l.ChapterCode, &l.ChapterNames.Fr, &l.ChapterNames.Ar,
-		&l.LessonID, &l.RevisionID, &l.RevisionNumber, &l.Objectives, &content, &l.AuthorName, &reviewer, &l.Bookmarked)
+		&l.LessonID, &l.RevisionID, &l.RevisionNumber, &l.Objectives, &content, &l.AuthorName, &reviewer, &l.ReviewedAt, &l.Bookmarked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Lesson{}, ErrNotFound
 	}

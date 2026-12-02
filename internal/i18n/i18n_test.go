@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 var placeholder = regexp.MustCompile(`\{(\d+|n)\}`)
@@ -217,6 +218,33 @@ func TestSwitchAndPublicURLs(t *testing.T) {
 		l, ok := PublicLocale(httptest.NewRequest(http.MethodGet, target, nil))
 		if l != want.l || ok != want.ok {
 			t.Errorf("PublicLocale(%s) = %s %v", target, l, ok)
+		}
+	}
+}
+
+func TestFormatDate(t *testing.T) {
+	first := time.Date(2026, time.January, 1, 9, 30, 0, 0, time.UTC)
+	nov := time.Date(2026, time.November, 24, 15, 0, 0, 0, time.UTC)
+	// Non-UTC timezone normalizes to UTC calendar date.
+	tz := time.FixedZone("UTC+2", 2*60*60)
+	nearMidnight := time.Date(2026, time.March, 2, 0, 30, 0, 0, tz) // 2026-03-01 22:30 UTC
+
+	cases := []struct {
+		name string
+		l    Locale
+		in   time.Time
+		want string
+	}{
+		{"fr first of month", FR, first, "1er janvier 2026"},
+		{"fr november", FR, nov, "24 novembre 2026"},
+		{"fr utc normalization", FR, nearMidnight, "1er mars 2026"},
+		{"ar first of month", AR, first, "1 جانفي 2026"},
+		{"ar november", AR, nov, "24 نوفمبر 2026"},
+		{"ar utc normalization", AR, nearMidnight, "1 مارس 2026"},
+	}
+	for _, tc := range cases {
+		if got := FormatDate(tc.l, tc.in); got != tc.want {
+			t.Errorf("%s: FormatDate(%s, %v) = %q, want %q", tc.name, tc.l, tc.in, got, tc.want)
 		}
 	}
 }

@@ -2,7 +2,7 @@
 <nav class="breadcrumb" aria-label="{{t "breadcrumb"}}"><a href="/learn">{{t "nav.home"}}</a> › <a href="/learn/courses/{{$c.PublicID}}" lang="{{$c.Language}}" dir="{{dir $c.Language}}">{{$c.Title}}</a> › <span lang="{{$c.Language}}" dir="{{dir $c.Language}}">{{.Module}}</span> › <span aria-current="page" lang="{{$c.Language}}" dir="{{dir $c.Language}}">{{.Step.Title}}</span></nav>
 <p class="step-position">{{t "step.position" .Step.Number $c.StepCount}} · <a href="#plan-du-cours">{{t "course.outline"}}</a></p>
 {{if .Step.Readable}}{{.Parts.Heading}}
-<p class="credit">{{t "credit.writtenBy" (bdi .AuthorName "author")}}{{if .ReviewerName}} · {{t "credit.reviewedBy" (bdi .ReviewerName "reviewer")}}{{end}}</p>
+<p class="credit">{{t "credit.writtenBy" (bdi .AuthorName "author")}}{{if .ReviewerName}} · {{t "credit.reviewedBy" (bdi .ReviewerName "reviewer")}}{{end}}{{if .ReviewedAt}} · {{t "credit.reviewedOn" (date .ReviewedAt)}}{{end}}</p>
 {{if .Differs}}<p class="version-note" role="note">{{t "step.versionNote" .RevisionNumber}}{{if .StandaloneNumber}} {{t "step.standalone" .StandaloneNumber}} <a href="/learn/lessons/{{.Step.LessonPublicID}}">{{t "step.readCurrent"}}</a>.{{end}}</p>{{end}}
 {{.Parts.Objective}}
 {{.Parts.Body}}

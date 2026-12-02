@@ -29,6 +29,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Locale is an interface locale.
@@ -305,4 +306,31 @@ func Format(text string, show func(any) string, args ...any) string {
 		}
 		text = text[i+j+1:]
 	}
+}
+
+var monthsFR = [12]string{
+	"janvier", "février", "mars", "avril", "mai", "juin",
+	"juillet", "août", "septembre", "octobre", "novembre", "décembre",
+}
+
+// monthsAR matches Intl.DateTimeFormat('ar-TN-u-nu-latn') used in Studio,
+// with Western digits as in Tunisian schools.
+var monthsAR = [12]string{
+	"جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان",
+	"جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+}
+
+// FormatDate formats t as a calendar date in UTC for locale l (for example
+// "24 novembre 2026" or "1er janvier 2026" in French, and "24 نوفمبر 2026" in
+// Arabic). Using UTC keeps rendered dates deterministic across server zones.
+func FormatDate(l Locale, t time.Time) string {
+	u := t.UTC()
+	year, month, day := u.Date()
+	if l == AR {
+		return fmt.Sprintf("%d %s %d", day, monthsAR[month-1], year)
+	}
+	if day == 1 {
+		return fmt.Sprintf("1er %s %d", monthsFR[month-1], year)
+	}
+	return fmt.Sprintf("%d %s %d", day, monthsFR[month-1], year)
 }

@@ -105,6 +105,7 @@ var fr = map[string]string{
 	"subject.noChapter":          "Sans chapitre",
 	"credit.writtenBy":           "Rédigé par {0}",
 	"credit.reviewedBy":          "Relu et approuvé par {0}",
+	"credit.reviewedOn":          "Relue le {0}",
 	"credit.courseBy":            "Cours conçu par {0}",
 	"credit.structureReviewedBy": "Structure relue et approuvée par {0}",
 	"bookmark.add":               "Enregistrer",

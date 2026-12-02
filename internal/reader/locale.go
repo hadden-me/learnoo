@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/hadden-me/learnoo/internal/i18n"
 )
@@ -56,6 +57,14 @@ func localeFuncs(l i18n.Locale, public bool) template.FuncMap {
 				return "←"
 			}
 			return "→"
+		},
+		"date": func(t *time.Time) template.HTML {
+			if t == nil {
+				return ""
+			}
+			u := t.UTC()
+			return template.HTML(`<time class="reviewed-date" datetime="` + u.Format("2006-01-02") + `">` +
+				template.HTMLEscapeString(i18n.FormatDate(l, u)) + `</time>`)
 		},
 	}
 }

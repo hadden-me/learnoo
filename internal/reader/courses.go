@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hadden-me/learnoo/internal/catalogue"
@@ -117,8 +118,9 @@ type CourseStep struct {
 	RevisionNumber int
 	Objectives     string
 	Document       rendering.Document
-	AuthorName     string
-	ReviewerName   string
+	AuthorName   string
+	ReviewerName string
+	ReviewedAt   *time.Time
 	// StandaloneNumber is the lesson's current standalone published
 	// revision number; Differs is true when it is not the pinned one.
 	StandaloneNumber int
@@ -213,6 +215,7 @@ type stepRow struct {
 	content        []byte
 	author         *string
 	reviewer       *string
+	reviewedAt     *time.Time
 	standalone     *int
 }
 
@@ -227,15 +230,15 @@ func courseSteps(ctx context.Context, q pgx.Tx, revisionID int64, target string)
 	rows, err := q.Query(ctx, `
 		SELECT st.module_key::text, st.module_title, st.title, st.lesson_public_id::text, st.readable, st.lesson_id, st.lesson_revision_id,
 		       lr.revision_number, lr.objectives, CASE WHEN lr.id IS NOT NULL THEN st.content::text END,
-		       au.display_name,
-		       (SELECT ru.display_name FROM review_decisions d JOIN users ru ON ru.id = d.reviewer_id
-		         WHERE lr.id IS NOT NULL AND d.revision_id = lr.id AND d.action = 'approve'),
+		       au.display_name, ru.display_name, d.decided_at,
 		       (SELECT r.revision_number FROM reader_published_lessons p JOIN lesson_revisions r ON r.id = p.revision_id
 		         WHERE lr.id IS NOT NULL AND p.lesson_id = st.lesson_id)
 		  FROM reader_course_steps st
 		  LEFT JOIN lesson_revisions lr
 		         ON st.readable AND st.lesson_public_id::text = $2 AND lr.id = st.lesson_revision_id
 		  LEFT JOIN users au ON au.id = lr.author_id
+		  LEFT JOIN review_decisions d ON lr.id IS NOT NULL AND d.revision_id = lr.id AND d.action = 'approve'
+		  LEFT JOIN users ru ON ru.id = d.reviewer_id
 		 WHERE st.course_revision_id = $1
 		 ORDER BY st.module_position, st.position`, revisionID, target)
 	if err != nil {
@@ -246,7 +249,7 @@ func courseSteps(ctx context.Context, q pgx.Tx, revisionID int64, target string)
 		var r stepRow
 		var content *string
 		if err := rows.Scan(&r.moduleKey, &r.module, &r.Title, &r.LessonPublicID, &r.Readable, &r.lessonID, &r.revisionID,
-			&r.revisionNumber, &r.objectives, &content, &r.author, &r.reviewer, &r.standalone); err != nil {
+			&r.revisionNumber, &r.objectives, &content, &r.author, &r.reviewer, &r.reviewedAt, &r.standalone); err != nil {
 			return nil, fmt.Errorf("course steps: %w", err)
 		}
 		if content != nil {
@@ -364,6 +367,10 @@ func (s *Store) CourseStep(ctx context.Context, userID int64, coursePublicID, le
 		}
 		if r.reviewer != nil {
 			cs.ReviewerName = *r.reviewer
+		}
+		if r.reviewedAt != nil {
+			t := *r.reviewedAt
+			cs.ReviewedAt = &t
 		}
 		if r.standalone != nil {
 			cs.StandaloneNumber = *r.standalone

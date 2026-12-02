@@ -19,6 +19,8 @@
 //	server set-order -subject S [-chapter C] -order N
 //	                                               set a subject's or chapter's display order (audited)
 //	server show-catalogue [-subject S]             subjects and chapters with names and order
+//	server list-due-review [-max-age-days N] [-subject S]
+//	                                               published lessons due for re-review
 //	server verify-restore [-strict]                check a restored database and media directory
 //	server probe [-path P]                         container health check: GET P on LEARNOO_ADDR
 //
@@ -58,6 +60,7 @@ import (
 	"github.com/hadden-me/learnoo/internal/invitations"
 	"github.com/hadden-me/learnoo/internal/media"
 	"github.com/hadden-me/learnoo/internal/permissions"
+	"github.com/hadden-me/learnoo/internal/review"
 	"github.com/hadden-me/learnoo/internal/server"
 	"github.com/hadden-me/learnoo/internal/users"
 	"github.com/hadden-me/learnoo/migrations"
@@ -118,12 +121,14 @@ func run(args []string, stdin io.Reader, stdout io.Writer, log *slog.Logger) err
 		return setOrder(ctx, args, stdout)
 	case "show-catalogue":
 		return showCatalogue(ctx, args, stdout)
+	case "list-due-review":
+		return listDueReview(ctx, args, stdout)
 	case "verify-restore":
 		return verifyRestore(ctx, args, stdout)
 	case "probe":
 		return probe(ctx, args)
 	default:
-		return fmt.Errorf("unknown command %q (want serve, migrate, create-user, bootstrap-admin, grant, revoke, disable-user, enable-user, show-user, invite-student, add-subject, add-chapter, set-subject-name, set-chapter-name, set-order, show-catalogue, verify-restore or probe)", cmd)
+		return fmt.Errorf("unknown command %q (want serve, migrate, create-user, bootstrap-admin, grant, revoke, disable-user, enable-user, show-user, invite-student, add-subject, add-chapter, set-subject-name, set-chapter-name, set-order, show-catalogue, list-due-review, verify-restore or probe)", cmd)
 	}
 }
 
@@ -1059,6 +1064,79 @@ func showCatalogue(ctx context.Context, args []string, stdout io.Writer) error {
 			fmt.Fprintf(stdout, "  chapter %s (id %d, order %d): %s\n", c.Code, c.ID, c.SortOrder, displayNames(c.Names))
 		}
 	}
+	return nil
+}
+
+func parseListDueReviewArgs(args []string) (review.DueForReviewOptions, error) {
+	fs := flag.NewFlagSet("list-due-review", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	maxAgeDays := fs.Int("max-age-days", review.DefaultReReviewAgeDays, "list lessons reviewed at least this many days ago (0 checks curriculum changes only)")
+	subject := fs.String("subject", "", "limit to one subject code")
+	if err := fs.Parse(args); err != nil {
+		return review.DueForReviewOptions{}, err
+	}
+	if fs.NArg() > 0 {
+		return review.DueForReviewOptions{}, errors.New("list-due-review takes only -max-age-days and -subject")
+	}
+	if *maxAgeDays < 0 || *maxAgeDays > review.MaxReReviewAgeDays {
+		return review.DueForReviewOptions{}, fmt.Errorf("-max-age-days must be between 0 and %d", review.MaxReReviewAgeDays)
+	}
+	opts := review.DueForReviewOptions{
+		SubjectCode: *subject,
+	}
+	if *maxAgeDays == 0 {
+		opts.DisableAgeCheck = true
+	} else {
+		opts.MaxAge = time.Duration(*maxAgeDays) * 24 * time.Hour
+	}
+	return review.NormalizeDueForReviewOptions(opts)
+}
+
+func writeDueLessons(stdout io.Writer, items []review.DueLesson) {
+	if len(items) == 0 {
+		fmt.Fprintln(stdout, "no published lessons due for re-review")
+		return
+	}
+	for _, it := range items {
+		var reasons []string
+		if it.DueByAge {
+			reasons = append(reasons, "age")
+		}
+		if it.DueByCurriculum {
+			if it.CurriculumChangedAt != nil {
+				reasons = append(reasons, "curriculum("+it.CurriculumChangedAt.UTC().Format("2006-01-02")+")")
+			} else {
+				reasons = append(reasons, "curriculum")
+			}
+		}
+		fmt.Fprintf(stdout, "%s  rev %d  %s  %s  reviewed %s  due:%s  %s\n",
+			it.PublicID, it.RevisionNumber, it.SubjectCode, it.Language,
+			it.ApprovedAt.UTC().Format("2006-01-02"), strings.Join(reasons, ","), it.Title)
+	}
+}
+
+// listDueReview prints published lessons whose published revision was approved
+// at least -max-age-days ago or before a recorded curriculum change for their
+// subject (issue #63). It reads only.
+func listDueReview(ctx context.Context, args []string, stdout io.Writer) error {
+	opts, err := parseListDueReviewArgs(args)
+	if err != nil {
+		return err
+	}
+	actor, err := permissions.OperatorAs(permissions.LocalOperatorLabel())
+	if err != nil {
+		return err
+	}
+	pool, err := openMigrated(ctx)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	items, err := review.NewStore(pool).DueForReview(ctx, actor, opts)
+	if err != nil {
+		return err
+	}
+	writeDueLessons(stdout, items)
 	return nil
 }
 
