@@ -8,6 +8,7 @@ import Text from '@tiptap/extension-text';
 import { BulletList, ListItem } from '@tiptap/extension-list';
 import { Gapcursor, TrailingNode, UndoRedo } from '@tiptap/extensions';
 import { t } from '../i18n';
+import { mathNodeView } from '../math';
 import { ALLOWED_IMAGES, MEDIA_REF, YOUTUBE_ID, mediaId, type Dir, type Lang } from './lesson';
 
 export const asLang = (value: string | null | undefined): Lang | null => (value === 'fr' || value === 'ar' ? value : null);
@@ -92,6 +93,7 @@ export const InlineMath = Node.create({
   ],
   renderHTML: ({ node }) => ['span', { 'data-type': 'inline-math', 'data-latex': node.attrs.latex, class: 'studio-math', dir: 'ltr', title: t('lessons.chrome.formula') }, node.attrs.latex || '∅'],
   renderText: ({ node }) => `$${node.attrs.latex}$`,
+  addNodeView: () => mathNodeView(false),
   addInputRules() {
     // Typing $…$ (not $$) turns the TeX into an inline formula.
     return [
@@ -121,6 +123,7 @@ export const DisplayMath = Node.create({
     { tag: '.katex-display', getAttrs: (el: HTMLElement) => ({ latex: texFrom(el) }) },
   ],
   renderHTML: ({ node }) => ['div', { 'data-type': 'display-math', 'data-latex': node.attrs.latex, class: 'studio-math-block', dir: 'ltr' }, node.attrs.latex || t('lessons.chrome.emptyFormula')],
+  addNodeView: () => mathNodeView(true),
   addInputRules() {
     // "$$ " at the start of an empty paragraph inserts a display formula.
     return [

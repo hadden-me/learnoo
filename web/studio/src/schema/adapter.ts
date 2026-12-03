@@ -148,8 +148,8 @@ function blockFromEditor(node: JSONContent, errors: string[], where: string): Le
     case 'solution':
       return container('solution');
     case 'displayMath': {
-      const latex = String(attrs.latex ?? '').trim();
-      if (!latex) {
+      const latex = String(attrs.latex ?? '');
+      if (!latex.trim()) {
         errors.push(t('lessons.check.emptyDisplayMath', { where }));
         return null;
       }
@@ -198,8 +198,8 @@ function inlineFromEditor(nodes: JSONContent[], errors: string[], where: string)
       if (prev && prev.bold === bold && prev.node.type === 'text' && prev.node.lang === node.lang && prev.node.dir === node.dir) prev.node.text += node.text ?? '';
       else items.push({ bold, node });
     } else if (n.type === 'inlineMath') {
-      const latex = String(n.attrs?.latex ?? '').trim();
-      if (!latex) errors.push(t('lessons.check.emptyInlineMath', { where }));
+      const latex = String(n.attrs?.latex ?? '');
+      if (!latex.trim()) errors.push(t('lessons.check.emptyInlineMath', { where }));
       else items.push({ bold, node: { type: 'math', text: latex } });
     } else {
       errors.push(t('lessons.check.unsupportedInline', { where, type: String(n.type) }));

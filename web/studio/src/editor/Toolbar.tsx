@@ -1,8 +1,10 @@
 // Formatting toolbar and selection inspector for the lesson editor. Buttons
 // map one-to-one to the schema v1 node types (schema/extensions.ts).
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { NodeSelection } from '@tiptap/pm/state';
 import { t } from '../i18n';
+import { KATEX_LOADED, loadKatex, renderTex, type Katex, type TexResult } from '../math';
 import { ALLOWED_IMAGES, YOUTUBE_ID, mediaId } from '../schema/lesson';
 
 export function Toolbar({ editor }: { editor: Editor }) {
@@ -83,6 +85,55 @@ function findAtomBefore(editor: Editor, pos: number, type: string): number | nul
   return found;
 }
 
+/** KaTeX for a component: undefined while it loads, null if it is unavailable. */
+function useKatex(): Katex | null | undefined {
+  const [katex, setKatex] = useState<Katex | null | undefined>(() => window.katex);
+  useEffect(() => {
+    let live = true;
+    const onLoaded = () => setKatex(window.katex ?? null);
+    window.addEventListener(KATEX_LOADED, onLoaded);
+    if (katex === undefined) {
+      void loadKatex().then((k) => {
+        if (live) setKatex(k);
+      });
+    }
+    return () => {
+      live = false;
+      window.removeEventListener(KATEX_LOADED, onLoaded);
+    };
+  }, [katex]);
+  return katex;
+}
+
+/** The TeX of the selected formula, with its typeset rendering, or KaTeX's objection in the interface language, as the author types. */
+function TexField({ display, value, onChange }: { display: boolean; value: string; onChange: (value: string) => void }) {
+  const katex = useKatex();
+  const errorId = useId();
+  const outputRef = useRef<HTMLDivElement>(null);
+  const result: TexResult | null = useMemo(() => (katex && value.trim() ? renderTex(katex, value, display) : null), [katex, value, display]);
+  const node = result?.ok ? result.node : null;
+  useLayoutEffect(() => {
+    outputRef.current?.replaceChildren(...(node ? [node] : []));
+  }, [node]);
+  const error = result && !result.ok ? result.message : null;
+  return (
+    <div className="tex-field">
+      <label>
+        {display ? t('lessons.inspector.displayTex') : t('lessons.inspector.inlineTex')}
+        <textarea className="tex" dir="ltr" rows={2} maxLength={2000} value={value} aria-invalid={error !== null} aria-describedby={error ? errorId : undefined} onChange={(e) => onChange(e.target.value)} />
+      </label>
+      {/* Not a live region: only the error is announced, not the whole formula on every keystroke. */}
+      {node && <div ref={outputRef} className="tex-preview" dir="ltr" role="group" aria-label={t('lessons.math.previewLabel')} />}
+      {error && (
+        <p id={errorId} className="tex-error" role="status">
+          {error}
+        </p>
+      )}
+      {katex === null && value.trim() && <p className="hint">{t('lessons.math.previewUnavailable')}</p>}
+    </div>
+  );
+}
+
 /** Properties of the selected formula, media or container, and of the current block. */
 export function Inspector({ editor }: { editor: Editor }) {
   const ctx = useEditorState({
@@ -110,10 +161,7 @@ export function Inspector({ editor }: { editor: Editor }) {
     <fieldset className="inspector">
       <legend>{t('lessons.inspector.legend')}</legend>
       {atom && (atom.type === 'inlineMath' || atom.type === 'displayMath') && (
-        <label>
-          {atom.type === 'inlineMath' ? t('lessons.inspector.inlineTex') : t('lessons.inspector.displayTex')}
-          <textarea className="tex" dir="ltr" rows={2} maxLength={2000} value={String(atom.attrs.latex)} onChange={(e) => set(atom.pos, 'latex', e.target.value)} />
-        </label>
+        <TexField display={atom.type === 'displayMath'} value={String(atom.attrs.latex)} onChange={(value) => set(atom.pos, 'latex', value)} />
       )}
       {atom?.type === 'image' && (
         <>

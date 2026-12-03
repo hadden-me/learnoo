@@ -163,6 +163,12 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* Long formulas scroll inside their block, as in the reader (beats ProseMirror's atom white-space rule). */
 .studio-editor .studio-math-block { white-space: pre; overflow-wrap: normal; }
 .studio-math-block { display: block; padding: var(--learnoo-space-2); margin-block: var(--learnoo-space-2); overflow-x: auto; white-space: pre; text-align: start; }
+/* Typeset formulas (math.ts) read as text, as in the reader; the dashed frame still marks them as editable atoms. */
+.studio-math-typeset { font-family: inherit; font-size: inherit; background: transparent; }
+.studio-math-block.studio-math-typeset { white-space: normal; text-align: center; }
+/* A formula KaTeX refuses keeps its TeX, flagged like the reader's .math-error (internal/rendering/static/site.css). */
+.studio-math.math-error, .studio-math-block.math-error { color: var(--learnoo-color-danger); background: var(--learnoo-color-danger-soft); border-color: var(--learnoo-color-danger); border-style: solid; white-space: pre-wrap; overflow-wrap: anywhere; }
+.studio-math.math-error::before, .studio-math-block.math-error::before { content: attr(data-error-label) " "; font: var(--learnoo-text-caption) var(--learnoo-font-sans); }
 .studio-callout, .studio-exercise, .studio-solution, .studio-video, .studio-image { margin-block: var(--learnoo-space-3); padding: var(--learnoo-space-2) var(--learnoo-space-3); border-inline-start: 4px solid var(--learnoo-color-brand); background: var(--learnoo-color-surface-subtle); border-radius: 4px; }
 .studio-exercise { border-inline-start-color: var(--learnoo-color-success-text); }
 .studio-solution { background: var(--learnoo-color-surface); border-inline-start-color: var(--learnoo-color-muted); }
@@ -182,6 +188,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .inspector label { display: grid; gap: var(--learnoo-space-1); }
 .inspector .row { display: grid; gap: var(--learnoo-space-2); grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .tex { font-family: var(--learnoo-font-mono); }
+.tex-field { display: grid; gap: var(--learnoo-space-1); }
+.tex-preview { display: block; padding: var(--learnoo-space-2); overflow-x: auto; background: var(--learnoo-color-surface-subtle); border-radius: 4px; unicode-bidi: isolate; }
+.tex-error { margin: 0; color: var(--learnoo-color-danger); }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--learnoo-space-2); }
 .status { margin: var(--learnoo-space-3) 0 0; }
