@@ -473,6 +473,7 @@ func (h *Handlers) writeLessonError(w http.ResponseWriter, op string, err error,
 	conflict := func(code, msg string) {
 		auth.WriteError(w, http.StatusConflict, code, msg)
 	}
+	var inc *lessons.IncompleteError
 	switch {
 	case isRetryable(err):
 		writeRetry(w)
@@ -495,6 +496,10 @@ func (h *Handlers) writeLessonError(w http.ResponseWriter, op string, err error,
 		unprocessable("unknown_lesson", "The lesson named by translationOf does not exist.")
 	case errors.Is(err, lessons.ErrNotFound):
 		notFound(w)
+	case errors.As(err, &inc):
+		writeErrorWith(w, http.StatusUnprocessableEntity, "incomplete",
+			"The lesson revision failed pre-submission completeness checks.",
+			"checks", inc.Checks)
 	case errors.Is(err, lessons.ErrUnattachedMedia):
 		unprocessable("unattached_media", "Every image placed in the text must be among the revision's media (mediaIds).")
 	case errors.Is(err, lessons.ErrInvalidContent):

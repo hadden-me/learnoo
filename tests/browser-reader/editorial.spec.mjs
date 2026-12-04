@@ -64,6 +64,7 @@ async function writeAndSubmit(page, { title, text, language = 'fr' }) {
   if (language === 'ar') await page.getByRole('radio', { name: /Arabe/ }).check();
   await page.getByRole('button', { name: 'Commencer la rédaction' }).click();
   await page.getByLabel('Titre', { exact: true }).fill(title);
+  await page.getByLabel('Objectif', { exact: true }).fill('TEST Objectif de la leçon.');
   await editor(page).click();
   await page.keyboard.type(text);
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -447,7 +448,7 @@ async function apiSession(browser, baseURL, user) {
   return { context, call };
 }
 
-const doc = (title, text) => ({ schemaVersion: 1, title, language: 'fr', status: 'unreviewed', objective: '', blocks: [{ type: 'paragraph', children: [{ type: 'text', text }] }] });
+const doc = (title, text) => ({ schemaVersion: 1, title, language: 'fr', status: 'unreviewed', objective: 'TEST Objectif.', blocks: [{ type: 'paragraph', children: [{ type: 'text', text }] }] });
 
 test('stale base, a stale restore by a publisher, withdrawal of a pending candidate, and an account switch', async ({ browser, baseURL }) => {
   const title = 'TEST Base périmée';

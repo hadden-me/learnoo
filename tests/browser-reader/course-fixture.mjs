@@ -42,7 +42,7 @@ export async function apiSession(browser, baseURL, user) {
 
 export const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 export const saveState = (page) => page.locator('.save-state');
-export const doc = (title) => ({ schemaVersion: 1, title, language: 'fr', status: 'unreviewed', objective: '', blocks: [{ type: 'paragraph', children: [{ type: 'text', text: 'TEST contenu.' }] }] });
+export const doc = (title) => ({ schemaVersion: 1, title, language: 'fr', status: 'unreviewed', objective: 'TEST Objectif de la leçon.', blocks: [{ type: 'paragraph', children: [{ type: 'text', text: 'TEST contenu.' }] }] });
 
 /**
  * The TEST catalogue facts and a draft lesson of test-author, created once

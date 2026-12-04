@@ -244,6 +244,13 @@ test('reviewer feedback reaches the author, who drafts a correction and resubmit
   await page.keyboard.type('Première version.');
   await saveButton(page).click();
   await expect(page).toHaveURL(/\/edit$/);
+  // Pre-submission completeness check: saving succeeded without an objective, but submission is blocked until it is filled.
+  const completeness = page.getByRole('region', { name: 'À compléter avant la soumission' });
+  await expect(completeness).toContainText('Objectif');
+  await page.getByRole('button', { name: 'Soumettre pour relecture' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel('Objectif').fill('TEST Objectif retour relecteur.');
+  await expect(completeness).toHaveCount(0);
   await page.getByRole('button', { name: 'Soumettre pour relecture' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Soumettre', exact: true }).click();
   await expect(page.getByRole('heading', { name: /En relecture/ })).toBeVisible();
@@ -531,6 +538,7 @@ test('edits in a tab whose draft was submitted elsewhere are kept and restored o
   const problems = watch(page, baseURL);
   await signIn(page, author);
   await newLesson(page, { title: 'TEST Soumis ailleurs' });
+  await page.getByLabel('Objectif').fill('TEST Objectif soumis ailleurs.');
   await editor(page).click();
   await page.keyboard.type('Première version.');
   await saveButton(page).click();
@@ -653,6 +661,7 @@ test('an uploaded image placed in the text is previewed, reviewed, published to 
   });
   await signIn(page, author);
   await newLesson(page, { title: 'TEST Image intégrée' });
+  await page.getByLabel('Objectif').fill('TEST Objectif image intégrée.');
   await editor(page).click();
   await page.keyboard.type('Avant la figure.');
 

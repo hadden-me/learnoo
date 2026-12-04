@@ -1,0 +1,94 @@
+[
+  {
+    "name": "complete lesson with objective, solved exercise, descriptive alt and valid math",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test complet\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Calculer le module d'un nombre complexe.\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Soit \"},{\"type\":\"math\",\"text\":\"z = a + ib \\\\in \\\\mathbb{C}\"},{\"type\":\"text\",\"text\":\" et \"},{\"type\":\"math\",\"text\":\"\\\\left\\\\{x \\\\mid x > 0\\\\right\\\\} 100\\\\%\"},{\"type\":\"text\",\"text\":\" ou \"},{\"type\":\"math\",\"text\":\"a \\\\\\\\url\"}]} ,{\"type\":\"displayMath\",\"text\":\"\\\\begin{cases} x & x \\\\ge 0 \\\\\\\\ -x & x < 0 \\\\end{cases}\"},{\"type\":\"image\",\"src\":\"media:5\",\"alt\":\"Représentation du plan complexe (figure.png en exemple)\"},{\"type\":\"exercise\",\"title\":\"Application\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Calculer |3+4i|.\"}]},{\"type\":\"solution\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"5.\"}]}]}]}]}",
+    "expected": []
+  },
+  {
+    "name": "empty objective blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Contenu.\"}]}]}",
+    "expected": [
+      { "blockPath": "objective", "code": "objective_empty" }
+    ]
+  },
+  {
+    "name": "whitespace-only objective including unicode spaces blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\" \\t\\n\\u00A0\\u3000\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Contenu.\"}]}]}",
+    "expected": [
+      { "blockPath": "objective", "code": "objective_empty" }
+    ]
+  },
+  {
+    "name": "exercise without solution blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Intro.\"}]},{\"type\":\"exercise\",\"title\":\"Ex 1\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Énoncé.\"}]}]}]}",
+    "expected": [
+      { "blockPath": "blocks[1]", "code": "exercise_missing_solution" }
+    ]
+  },
+  {
+    "name": "nested exercise inside callout without solution blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"callout\",\"title\":\"Remarque\",\"children\":[{\"type\":\"exercise\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"text\",\"text\":\"Question.\"}]}]}]}]}",
+    "expected": [
+      { "blockPath": "blocks[0].children[0]", "code": "exercise_missing_solution" }
+    ]
+  },
+  {
+    "name": "image alt equal to filename with extension blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"image\",\"src\":\"media:3\",\"alt\":\"IMG_1234.JPG\"},{\"type\":\"image\",\"src\":\"/static/complex-plane.svg\",\"alt\":\"/static/complex-plane.svg\"}]}",
+    "expected": [
+      { "blockPath": "blocks[0]", "code": "image_alt_filename" },
+      { "blockPath": "blocks[1]", "code": "image_alt_filename" }
+    ]
+  },
+  {
+    "name": "image alt equal to bare camera name or media reference blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"image\",\"src\":\"media:7\",\"alt\":\"IMG_20261124\"},{\"type\":\"image\",\"src\":\"media:7\",\"alt\":\"media:7\"}]}",
+    "expected": [
+      { "blockPath": "blocks[0]", "code": "image_alt_filename" },
+      { "blockPath": "blocks[1]", "code": "image_alt_filename" }
+    ]
+  },
+  {
+    "name": "whitespace-only math formula blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"math\",\"text\":\"   \"}]}]}",
+    "expected": [
+      { "blockPath": "blocks[0].children[0]", "code": "math_empty" }
+    ]
+  },
+  {
+    "name": "unbalanced braces and trailing backslash in math block submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"math\",\"text\":\"\\\\frac{1}{\"}]},{\"type\":\"displayMath\",\"text\":\"x^2}\"},{\"type\":\"displayMath\",\"text\":\"x + \\\\\"}]}",
+    "expected": [
+      { "blockPath": "blocks[0].children[0]", "code": "math_invalid" },
+      { "blockPath": "blocks[1]", "code": "math_invalid" },
+      { "blockPath": "blocks[2]", "code": "math_invalid" }
+    ]
+  },
+  {
+    "name": "mismatched or unclosed TeX environment blocks submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"displayMath\",\"text\":\"\\\\begin{cases} x \\\\end{pmatrix}\"},{\"type\":\"displayMath\",\"text\":\"\\\\begin{cases} x\"}]}",
+    "expected": [
+      { "blockPath": "blocks[0]", "code": "math_invalid" },
+      { "blockPath": "blocks[1]", "code": "math_invalid" }
+    ]
+  },
+  {
+    "name": "untrusted KaTeX commands block submission",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"Objectif.\",\"blocks\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"math\",\"text\":\"\\\\href{https://example.test}{lien}\"}]},{\"type\":\"displayMath\",\"text\":\"\\\\htmlClass{x}{y}\"},{\"type\":\"displayMath\",\"text\":\"\\\\url{https://example.test}\"}]}",
+    "expected": [
+      { "blockPath": "blocks[0].children[0]", "code": "math_untrusted" },
+      { "blockPath": "blocks[1]", "code": "math_untrusted" },
+      { "blockPath": "blocks[2]", "code": "math_untrusted" }
+    ]
+  },
+  {
+    "name": "multiple completeness failures reported in document order",
+    "source": "{\"schemaVersion\":1,\"title\":\"Test\",\"language\":\"fr\",\"status\":\"unreviewed\",\"objective\":\"\",\"blocks\":[{\"type\":\"exercise\",\"title\":\"Sans solution\",\"children\":[{\"type\":\"paragraph\",\"children\":[{\"type\":\"math\",\"text\":\"\\\\frac{1}{\"}]}]},{\"type\":\"image\",\"src\":\"media:9\",\"alt\":\"photo_01.png\"}]}",
+    "expected": [
+      { "blockPath": "objective", "code": "objective_empty" },
+      { "blockPath": "blocks[0]", "code": "exercise_missing_solution" },
+      { "blockPath": "blocks[0].children[0].children[0]", "code": "math_invalid" },
+      { "blockPath": "blocks[1]", "code": "image_alt_filename" }
+    ]
+  }
+]
