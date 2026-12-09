@@ -286,6 +286,7 @@ Saves the caller's own draft: content, prerequisites, chapter and media referenc
 Body `{"expectedVersion": 3}`. Moves the caller's own draft to `in_review` and records the submission (author, revision, time) in the append-only submission audit in the same transaction (`migrations/0011_submission_audit.sql`). From then on its content, metadata, exercises and media references are frozen by the database; corrections need a new draft.
 
 - `200` revision object (`status` `in_review`, `submittedAt` set to the transaction time, which is also the audit row's time, `version` incremented). The submitter is always the revision's `authorId` (enforced by the database), so the revision object has no separate submitter field. A refused request writes no audit row.
+- `422 incomplete` (issue #59): the draft failed one or more pre-submission completeness checks (`objective_empty`, `exercise_missing_solution`, `image_alt_empty`, `image_alt_filename`). The `error` object carries `"checks": [{"blockPath", "code", "message"}…]` in deterministic document order (`"objective"` first, then `"blocks[i]"` / `".children[j]"`). Saving drafts is never blocked by these checks; only submission is. Full formula validation is deferred under #59; existing Studio KaTeX feedback remains available and does not constitute a server-side parsing gate.
 - `409 version_conflict | not_draft | archived`, `404 not_found`, `422 invalid_content` (stored snapshot no longer validates).
 
 ### `DELETE /api/revisions/{revisionId}?expectedVersion=3`

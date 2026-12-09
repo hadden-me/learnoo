@@ -107,6 +107,17 @@ var (
 	ErrImmutable = errors.New("change rejected: snapshot or asset is immutable")
 )
 
+// IncompleteError reports that a draft revision failed pre-submission
+// completeness checks (issue #59). Saving drafts is never blocked by these
+// checks; only Submit returns IncompleteError.
+type IncompleteError struct {
+	Checks []rendering.SubmissionCheck
+}
+
+func (e *IncompleteError) Error() string {
+	return "lesson revision failed pre-submission completeness checks"
+}
+
 // Fields are the author-editable parts of a draft snapshot. Title,
 // objectives and language are read from the document itself.
 type Fields struct {
@@ -556,8 +567,12 @@ func (s *Store) Submit(ctx context.Context, actor, revisionID int64, expectedVer
 			return ErrArchived
 		}
 		// Only valid, canonical schema v1 content enters review.
-		if err := CheckStoredContentTx(ctx, tx, revisionID); err != nil {
+		doc, err := checkStoredContentTx(ctx, tx, revisionID)
+		if err != nil {
 			return err
+		}
+		if checks := rendering.CheckSubmissionCompleteness(doc); len(checks) > 0 {
+			return &IncompleteError{Checks: checks}
 		}
 		// The audit row first: the database lets a revision leave draft only
 		// together with a submission_audit row of the same transaction, and
@@ -593,13 +608,18 @@ func (s *Store) Submit(ctx context.Context, actor, revisionID int64, expectedVer
 // media references (ErrUnattachedMedia otherwise). Submission and
 // restoration (LRN-009) use it.
 func CheckStoredContentTx(ctx context.Context, tx pgx.Tx, revisionID int64) error {
+	_, err := checkStoredContentTx(ctx, tx, revisionID)
+	return err
+}
+
+func checkStoredContentTx(ctx context.Context, tx pgx.Tx, revisionID int64) (rendering.Document, error) {
 	var content []byte
 	if err := tx.QueryRow(ctx, `SELECT content FROM lesson_revisions WHERE id = $1`, revisionID).Scan(&content); err != nil {
-		return err
+		return rendering.Document{}, err
 	}
 	doc, canon, err := canonicalize(content)
 	if err != nil {
-		return err
+		return rendering.Document{}, err
 	}
 	if embedded := rendering.MediaIDs(doc); len(embedded) > 0 {
 		var unattached bool
@@ -609,20 +629,20 @@ func CheckStoredContentTx(ctx context.Context, tx pgx.Tx, revisionID int64) erro
 			                                   WHERE rm.revision_id = $1 AND rm.media_asset_id = e.id))`,
 			revisionID, embedded).Scan(&unattached)
 		if err != nil {
-			return err
+			return rendering.Document{}, err
 		}
 		if unattached {
-			return ErrUnattachedMedia
+			return rendering.Document{}, ErrUnattachedMedia
 		}
 	}
 	var same bool
 	if err := tx.QueryRow(ctx, `SELECT content = $2::jsonb FROM lesson_revisions WHERE id = $1`, revisionID, canon).Scan(&same); err != nil {
-		return err
+		return rendering.Document{}, err
 	}
 	if !same {
-		return fmt.Errorf("%w: stored content is not in canonical form", ErrInvalidContent)
+		return rendering.Document{}, fmt.Errorf("%w: stored content is not in canonical form", ErrInvalidContent)
 	}
-	return nil
+	return doc, nil
 }
 
 // DiscardDraft deletes the actor's own draft at expectedVersion, with its

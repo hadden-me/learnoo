@@ -19,6 +19,8 @@ import { findLessonRecovery, findRecovery, newInstance, recoveryKey, removeRecov
 import { RecoveryList } from '../ui/RecoveryList';
 import { addNavigationGuard } from '../router';
 import { lessonExtensions } from '../schema/extensions';
+import { editorToLesson } from '../schema/adapter';
+import { checkSubmissionCompleteness, describeSubmissionCheck, parseServerSubmissionChecks } from '../schema/completeness';
 import { prepareSource } from '../schema/importer';
 import { BLANK, MEDIA_PREFIX, mediaId, type Lang } from '../schema/lesson';
 import { describePaste, sanitizePastedHTML } from '../schema/paste';
@@ -96,6 +98,7 @@ export function DraftEditor(props: DraftEditorProps) {
   const pasteRef = useRef(setPasteNotice);
   pasteRef.current = setPasteNotice;
   const conflictRef = useRef<HTMLHeadingElement>(null);
+  const completenessRef = useRef<HTMLHeadingElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
@@ -121,6 +124,11 @@ export function DraftEditor(props: DraftEditorProps) {
   );
   // tick makes the snapshot follow editor changes, which are not React state.
   const current = useMemo(() => snapshot(data()), [data, tick]);
+  const completeness = useMemo(() => {
+    const d = data();
+    const exported = editorToLesson(d.doc as JSONContent, { title: d.title, language, objective: d.objective });
+    return { doc: exported.document, checks: checkSubmissionCompleteness(exported.document) };
+  }, [data, language, tick]);
   const dirty = baseline !== null && current !== baseline;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -350,8 +358,22 @@ export function DraftEditor(props: DraftEditorProps) {
 
   /* ---------- submit and discard ---------- */
 
+  const openSubmit = () => {
+    if (completeness.checks.length > 0) {
+      setMessage({ text: t('lessons.completeness.blocked'), error: true });
+      completenessRef.current?.focus();
+      return;
+    }
+    setDialog('submit');
+  };
+
   const submit = async () => {
     setDialog(null);
+    if (completeness.checks.length > 0) {
+      setMessage({ text: t('lessons.completeness.blocked'), error: true });
+      completenessRef.current?.focus();
+      return;
+    }
     if (expired) {
       void save();
       return;
@@ -379,7 +401,13 @@ export function DraftEditor(props: DraftEditorProps) {
     } else if (outcome.kind === 'expired') {
       setMessage({ text: t('lessons.editor.submitExpired'), error: true });
     } else {
-      setMessage({ text: t('lessons.editor.submitFailed', { error: describeError(outcome.error) }), error: true });
+      const serverChecks = parseServerSubmissionChecks(outcome.error);
+      if (serverChecks.length > 0) {
+        setErrors(serverChecks.map((c) => describeSubmissionCheck(c, completeness.doc)));
+        setMessage({ text: t('lessons.completeness.blocked'), error: true });
+      } else {
+        setMessage({ text: t('lessons.editor.submitFailed', { error: describeError(outcome.error) }), error: true });
+      }
     }
   };
 
@@ -554,7 +582,7 @@ export function DraftEditor(props: DraftEditorProps) {
           <button type="button" onClick={() => void runPreview()} disabled={previewing}>
             {t('lessons.save.preview')}
           </button>
-          <button type="button" onClick={() => setDialog('submit')} disabled={saving || target.kind !== 'revision'}>
+          <button type="button" onClick={openSubmit} disabled={saving || target.kind !== 'revision'}>
             {t('lessons.save.submit')}
           </button>
         </div>
@@ -571,6 +599,19 @@ export function DraftEditor(props: DraftEditorProps) {
             <li key={e}>{e}</li>
           ))}
         </ul>
+      )}
+      {completeness.checks.length > 0 && (
+        <section className="completeness" aria-labelledby="completeness-heading">
+          <h2 id="completeness-heading" tabIndex={-1} ref={completenessRef}>
+            {t('lessons.completeness.title')}
+          </h2>
+          <p className="hint">{t('lessons.completeness.hint')}</p>
+          <ul aria-label={t('lessons.completeness.listLabel')}>
+            {completeness.checks.map((c) => (
+              <li key={`${c.blockPath}:${c.code}`}>{describeSubmissionCheck(c, completeness.doc)}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {conflict && (

@@ -9,7 +9,7 @@ import { t } from '../i18n';
 const CODES = [
   'network', 'unauthenticated', 'account_changed', 'csrf_rejected', 'cross_origin_rejected', 'forbidden', 'not_found', 'version_conflict', 'not_draft',
   'active_candidate_exists', 'archived', 'translation_exists', 'retry', 'too_large', 'unsupported_media_type', 'unsupported_heic', 'unsupported_cmyk',
-  'type_mismatch', 'invalid_content', 'language_mismatch', 'unknown_subject', 'unknown_chapter', 'unknown_media', 'unknown_lesson', 'translation_subject',
+  'type_mismatch', 'invalid_content', 'incomplete', 'language_mismatch', 'unknown_subject', 'unknown_chapter', 'unknown_media', 'unknown_lesson', 'translation_subject',
   'invalid_image', 'invalid_dimensions', 'image_too_complex', 'trailing_data', 'upload_timeout', 'busy', 'internal', 'invalid_request',
 ] as const;
 type Code = (typeof CODES)[number];
