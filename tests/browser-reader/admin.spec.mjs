@@ -204,6 +204,42 @@ test('an administrator builds a curriculum edition and makes it current, at 360p
   await a.context.close();
 });
 
+test('an administrator reviews lessons due for re-review and filters them, at 360px', async ({ browser, baseURL }) => {
+  const a = await signedIn(browser, baseURL, admin, { path: '/studio/admin', viewport: phone });
+  await adminNav(a.page).getByRole('link', { name: 'À relire' }).click();
+  await expect(a.page).toHaveURL(/\/studio\/admin\/due-review$/);
+  await expect(a.page.getByRole('heading', { name: 'Leçons à relire', level: 1 })).toBeVisible();
+
+  // Seeded TEST Mathématiques lesson predates the current edition created in seedBrowserCatalogue.
+  const list = a.page.getByRole('list', { name: 'Leçons publiées à relire' });
+  await expect(list.getByRole('link', { name: 'TEST Équations et nombres complexes' })).toBeVisible();
+  await expect(list).toContainText('Programme modifié');
+  expect(await noOverflow(a.page)).toBe(true);
+
+  // Invalid max-age value is rejected with an inline error before calling the server.
+  const age = a.page.getByLabel('Ancienneté maximale (jours)');
+  await age.fill('-1');
+  await a.page.getByRole('button', { name: 'Filtrer', exact: true }).click();
+  await expect(age).toHaveAttribute('aria-invalid', 'true');
+  await expect(a.page.locator('#due-max-age-error')).toBeVisible();
+
+  // Curriculum-only mode (0 days) filtered to a subject without due lessons shows the empty state.
+  await age.fill('0');
+  await a.page.getByLabel('Matière').selectOption({ value: 'test-physique' });
+  await a.page.getByRole('button', { name: 'Filtrer', exact: true }).click();
+  await expect(a.page.getByText('Aucune leçon publiée n’a une approbation antérieure à un changement de programme.')).toBeVisible();
+
+  // Switching back to test-math shows the lesson and links to its publication page.
+  await a.page.getByLabel('Matière').selectOption({ value: 'test-math' });
+  await a.page.getByRole('button', { name: 'Filtrer', exact: true }).click();
+  await list.getByRole('link', { name: 'TEST Équations et nombres complexes' }).click();
+  await expect(a.page).toHaveURL(/\/studio\/publication\//);
+  await expect(a.page.getByRole('heading', { name: 'TEST Équations et nombres complexes', level: 1 })).toBeVisible();
+
+  expect(a.problems).toEqual([]);
+  await a.context.close();
+});
+
 test('an administrator invites a student, who becomes a teacher once granted author', async ({ browser, baseURL }) => {
   const a = await signedIn(browser, baseURL, admin, { path: '/studio/admin/users' });
   await a.page.getByLabel('Adresse e-mail de l’élève').fill('test-new-teacher@example.test');
@@ -235,13 +271,14 @@ test('an administrator invites a student, who becomes a teacher once granted aut
 test('accounts without administrator see no administration pages, and the server refuses them', async ({ browser, baseURL }) => {
   const u = await signedIn(browser, baseURL, author);
   await expect(nav(u.page).getByRole('link', { name: 'Administration' })).toHaveCount(0);
-  for (const path of ['/studio/admin/users', '/studio/admin/users/1', '/studio/admin/catalogue', '/studio/admin/curriculum', '/studio/admin/curriculum/editions/1']) {
+  for (const path of ['/studio/admin/due-review', '/studio/admin/users', '/studio/admin/users/1', '/studio/admin/catalogue', '/studio/admin/curriculum', '/studio/admin/curriculum/editions/1']) {
     await u.page.goto(path);
     await expect(u.page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible();
     await expect(u.page.getByText('« Administration »')).toBeVisible();
   }
   const token = await csrf(u.page);
   expect((await u.page.request.get('/api/admin/users')).status()).toBe(403);
+  expect((await u.page.request.get('/api/admin/lessons/due-review')).status()).toBe(403);
   for (const [path, data] of [
     ['/api/admin/users/1/grant', { permission: 'administrator' }],
     ['/api/admin/users/1/disable', {}],

@@ -154,6 +154,11 @@ func TestBrowserReaderServer(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Remove(tokenFile) })
 
+	// Real browsers compare cookie Expires against wall time. The unit-test
+	// clock is fixed; align this long-lived browser fixture before any browser
+	// signs in so its cookies do not expire as the calendar advances.
+	f.clock.Advance(time.Since(f.clock.Now()))
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 	srv := &http.Server{Addr: addr, Handler: f.h, ReadHeaderTimeout: 5 * time.Second}

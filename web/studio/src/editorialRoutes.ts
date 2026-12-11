@@ -12,6 +12,7 @@ export type EditorialRoute =
   | { name: 'publishRevision'; revisionId: number }
   | { name: 'publishCourse'; revisionId: number }
   | { name: 'adminLessons' }
+  | { name: 'adminDueReview' }
   | { name: 'adminCourses' }
   | { name: 'adminCourse'; courseId: number }
   | { name: 'adminUsers' }
@@ -36,6 +37,7 @@ const PATTERNS: Array<[RegExp, (m: RegExpExecArray) => EditorialRoute]> = [
   [new RegExp(`^/studio/publish/revisions/${ID}$`), (m) => ({ name: 'publishRevision', revisionId: Number(m[1]) })],
   [new RegExp(`^/studio/publish/courses/${ID}$`), (m) => ({ name: 'publishCourse', revisionId: Number(m[1]) })],
   [/^\/studio\/admin$/, () => ({ name: 'adminLessons' })],
+  [/^\/studio\/admin\/due-review$/, () => ({ name: 'adminDueReview' })],
   [/^\/studio\/admin\/courses$/, () => ({ name: 'adminCourses' })],
   [new RegExp(`^/studio/admin/courses/${ID}$`), (m) => ({ name: 'adminCourse', courseId: Number(m[1]) })],
   [/^\/studio\/admin\/users$/, () => ({ name: 'adminUsers' })],
@@ -57,6 +59,7 @@ const NAMES = new Set<string>([
   'publishRevision',
   'publishCourse',
   'adminLessons',
+  'adminDueReview',
   'adminCourses',
   'adminCourse',
   'adminUsers',
@@ -90,6 +93,7 @@ export const paths = {
   publishRevision: (id: number) => `${BASE}/publish/revisions/${id}`,
   publishCourse: (revisionId: number) => `${BASE}/publish/courses/${revisionId}`,
   adminLessons: `${BASE}/admin`,
+  adminDueReview: `${BASE}/admin/due-review`,
   adminCourses: `${BASE}/admin/courses`,
   adminCourse: (courseId: number) => `${BASE}/admin/courses/${courseId}`,
   adminUsers: `${BASE}/admin/users`,

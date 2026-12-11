@@ -128,6 +128,42 @@ export interface AdminLesson {
   lastChange: string;
 }
 
+export interface DueReviewLesson {
+  lessonId: number;
+  publicId: string;
+  subjectCode: string;
+  language: 'fr' | 'ar';
+  title: string;
+  revisionId: number;
+  revisionNumber: number;
+  approvedBy: number;
+  approverName: string;
+  approvedAt: string;
+  dueByAge: boolean;
+  dueByCurriculum: boolean;
+  curriculumChangedAt: string | null;
+}
+
+export interface DueReviewFilter {
+  maxAgeDays?: number;
+  subject?: string;
+}
+
+export interface DueReviewResult {
+  maxAgeDays: number;
+  lessons: DueReviewLesson[];
+}
+
+/** Builds the query string for GET /api/admin/lessons/due-review; omits blank values (the server rejects empty parameters). */
+export function dueReviewQuery(filter: DueReviewFilter = {}): string {
+  const params = new URLSearchParams();
+  if (filter.maxAgeDays !== undefined) params.set('maxAgeDays', String(filter.maxAgeDays));
+  const subject = filter.subject?.trim();
+  if (subject) params.set('subject', subject);
+  const s = params.toString();
+  return s ? `?${s}` : '';
+}
+
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 
 export interface ErrorReport {
@@ -163,6 +199,7 @@ export function editorialApi(api: Api) {
     publish: (id: number) => api.request<Publication>('POST', `/api/revisions/${id}/publish`, { json: {} }),
 
     adminLessons: async () => (await api.request<{ lessons: AdminLesson[] }>('GET', '/api/admin/lessons')).lessons,
+    dueForReview: (filter: DueReviewFilter = {}) => api.request<DueReviewResult>('GET', `/api/admin/lessons/due-review${dueReviewQuery(filter)}`),
     /** `ref` is a numeric lesson ID or the lesson's public ID. */
     lessonPublication: (ref: string | number) => api.request<LessonPublication>('GET', `/api/lessons/${enc(String(ref))}/publication`),
     withdraw: (revisionId: number, reason: string, expectedPublishedRevisionId: number | null) =>
