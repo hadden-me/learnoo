@@ -127,6 +127,8 @@ describe('administration API', () => {
 
 describe('administration routes and access', () => {
   it('parses every administration path and builds it back', () => {
+    expect(parseRoute('/studio/admin/due-review')).toEqual({ name: 'adminDueReview' });
+    expect(parseRoute('/studio/admin/due-review/')).toEqual({ name: 'adminDueReview' });
     expect(parseRoute('/studio/admin/users')).toEqual({ name: 'adminUsers' });
     expect(parseRoute('/studio/admin/users/12/')).toEqual({ name: 'adminUser', userId: 12 });
     expect(parseRoute('/studio/admin/catalogue')).toEqual({ name: 'adminCatalogue' });
@@ -135,7 +137,7 @@ describe('administration routes and access', () => {
     expect(parseRoute('/studio/admin/curriculum/editions/7')).toEqual({ name: 'adminEdition', editionId: 7 });
     expect(parseRoute('/studio/admin/users/0')).toEqual({ name: 'notFound' });
     expect(parseRoute('/studio/admin/users/abc')).toEqual({ name: 'notFound' });
-    for (const p of [paths.adminUsers, paths.adminUser(4), paths.adminCatalogue, paths.adminCurriculum, paths.adminSection(3), paths.adminEdition(7)]) {
+    for (const p of [paths.adminDueReview, paths.adminUsers, paths.adminUser(4), paths.adminCatalogue, paths.adminCurriculum, paths.adminSection(3), paths.adminEdition(7)]) {
       const route = parseEditorialRoute(p);
       expect(route && isEditorialRoute(route)).toBe(true);
       expect(p.split('/').at(-1)).not.toContain('.');
@@ -144,7 +146,7 @@ describe('administration routes and access', () => {
 
   it('opens administration pages only to administrators', () => {
     const others: Spaces[] = [NO_SPACES, { author: true, reviewer: true, publisher: true, administrator: false }];
-    const routes = ['/studio/admin/users', '/studio/admin/users/4', '/studio/admin/catalogue', '/studio/admin/curriculum', '/studio/admin/curriculum/sections/3', '/studio/admin/curriculum/editions/7'].map(
+    const routes = ['/studio/admin/due-review', '/studio/admin/users', '/studio/admin/users/4', '/studio/admin/catalogue', '/studio/admin/curriculum', '/studio/admin/curriculum/sections/3', '/studio/admin/curriculum/editions/7'].map(
       (p) => parseEditorialRoute(p)!,
     );
     for (const route of routes) {

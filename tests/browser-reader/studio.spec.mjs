@@ -108,6 +108,11 @@ test('Studio loads from the application under its CSP without violations', async
   // Anonymous: sent to sign-in, then back to the Studio.
   await signIn(page, author);
   await expect(page).toHaveURL(/\/studio$/);
+  const session = (await page.context().cookies()).find((c) => c.name === '__Host-learnoo_session');
+  expect(session).toBeDefined();
+  expect(session.expires).toBeGreaterThan(Date.now() / 1000);
+  expect(session.secure).toBe(true);
+  expect(session.httpOnly).toBe(true);
   const csp = (await page.request.get('/studio')).headers()['content-security-policy'];
   expect(csp).toContain("style-src 'self';");
   await expect(page.getByRole('heading', { name: 'Mes leçons' })).toBeVisible();

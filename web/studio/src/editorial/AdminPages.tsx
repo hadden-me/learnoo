@@ -4,20 +4,35 @@
 // also open to publishers. Every action names the published revision this
 // page loaded (expectedPublishedRevisionId); if anyone changed it since,
 // the server refuses with stale_pointer and nothing changes.
-import { useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { isApiError } from '../api/client';
-import type { LessonPublication, LessonRevisionState } from '../api/editorial';
+import type { DueReviewFilter, DueReviewResult, LessonPublication, LessonRevisionState } from '../api/editorial';
 import { describeEditorialError } from '../api/editorialMessages';
+import { CatalogueName, entryLabel } from '../catalogue';
 import { useStudio } from '../context';
 import { lessonRefFromInput, paths } from '../editorialRoutes';
-import { t } from '../i18n';
+import { locale, t, tn } from '../i18n';
 import { LANGUAGE_LABELS, formatDateTime, formatTime } from '../labels';
 import { navigate } from '../router';
 import { Dialog } from '../ui/Dialog';
 import { Link } from '../ui/Link';
-import { ErrorPage, LoadingPage, NoteField, Quote, dirOf, useEditorial, useLoad } from './common';
-import { AdminNav } from './adminCommon';
+import { ErrorPage, LoadingPage, NoteField, Quote, dirOf, latestOnly, useEditorial, useLoad } from './common';
+import { AdminNav, AdminPage, LoadFailed, useAdmin } from './adminCommon';
 import { canUnpublish, describeEvent, describeSubmission, revisionActions, revisionStateLabel } from './policy';
+
+export const DUE_REVIEW_DEFAULT_DAYS = 365;
+export const DUE_REVIEW_MAX_DAYS = 36500;
+export const DUE_REVIEW_LIMIT = 200;
+
+/** Validates the max-age filter input before calling GET /api/admin/lessons/due-review. */
+export function parseDueReviewDays(raw: string): { value: number | undefined } | { error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { value: undefined };
+  if (!/^(0|[1-9][0-9]*)$/.test(trimmed)) return { error: t('admin.dueReview.maxAgeInvalid') };
+  const n = Number(trimmed);
+  if (!Number.isSafeInteger(n) || n < 0 || n > DUE_REVIEW_MAX_DAYS) return { error: t('admin.dueReview.maxAgeInvalid') };
+  return { value: n };
+}
 
 export function AdminLessonsPage() {
   const ed = useEditorial();
@@ -95,6 +110,166 @@ export function AdminLessonsPage() {
         </ul>
       )}
     </main>
+  );
+}
+
+type DueListState = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: DueReviewResult };
+
+export function AdminDueReviewPage() {
+  const ed = useEditorial();
+  const admin = useAdmin();
+  const [subjects] = useLoad(() => admin.catalogue(), [admin]);
+  const [maxAgeInput, setMaxAgeInput] = useState(String(DUE_REVIEW_DEFAULT_DAYS));
+  const [maxAgeError, setMaxAgeError] = useState<string | null>(null);
+  const [subjectInput, setSubjectInput] = useState('');
+  const [filter, setFilter] = useState<DueReviewFilter>({});
+  const [list, setList] = useState<DueListState>({ state: 'loading' });
+  const [latest] = useState(latestOnly);
+  const maxAgeRef = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    const ticket = latest.next();
+    setList({ state: 'loading' });
+    try {
+      const data = await ed.dueForReview(filter);
+      if (latest.isCurrent(ticket)) setList({ state: 'ready', data });
+    } catch (e) {
+      if (latest.isCurrent(ticket)) setList({ state: 'error', message: describeEditorialError(e) });
+    }
+  }, [ed, filter, latest]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const subjectByCode = useMemo(() => {
+    if (subjects.state !== 'ready') return null;
+    return new Map(subjects.data.map((s) => [s.code, s]));
+  }, [subjects]);
+
+  const applyFilter = (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = parseDueReviewDays(maxAgeInput);
+    if ('error' in parsed) {
+      setMaxAgeError(parsed.error);
+      maxAgeRef.current?.focus();
+      return;
+    }
+    setMaxAgeError(null);
+    setFilter({ maxAgeDays: parsed.value, subject: subjectInput || undefined });
+  };
+
+  return (
+    <AdminPage title={t('admin.dueReview.title')} intro={<p className="hint">{t('admin.dueReview.intro')}</p>}>
+      <form className="filters" onSubmit={applyFilter} role="search" aria-label={t('admin.dueReview.filter')} noValidate>
+        <div className="fields">
+          <label htmlFor="due-max-age">{t('admin.dueReview.maxAgeLabel')}</label>
+          <p className="hint" id="due-max-age-hint">
+            {t('admin.dueReview.maxAgeHint')}
+          </p>
+          {maxAgeError && (
+            <p className="field-error" id="due-max-age-error">
+              {maxAgeError}
+            </p>
+          )}
+          <input
+            id="due-max-age"
+            ref={maxAgeRef}
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
+            value={maxAgeInput}
+            autoComplete="off"
+            aria-invalid={maxAgeError ? true : undefined}
+            aria-describedby={`due-max-age-hint${maxAgeError ? ' due-max-age-error' : ''}`}
+            onChange={(e) => {
+              setMaxAgeInput(e.target.value);
+              if (maxAgeError) setMaxAgeError(null);
+            }}
+          />
+        </div>
+        <div className="fields">
+          <label htmlFor="due-subject">{t('admin.dueReview.subjectLabel')}</label>
+          {subjects.state === 'error' && (
+            <p className="hint" id="due-subject-error">
+              {t('admin.dueReview.subjectsUnavailable')}
+            </p>
+          )}
+          <select
+            id="due-subject"
+            value={subjectInput}
+            aria-describedby={subjects.state === 'error' ? 'due-subject-error' : undefined}
+            onChange={(e) => setSubjectInput(e.target.value)}
+          >
+            <option value="">{t('admin.dueReview.allSubjects')}</option>
+            {subjects.state === 'ready' &&
+              subjects.data.map((s) => {
+                const label = entryLabel(s, locale());
+                return (
+                  <option key={s.id} value={s.code} lang={label.lang && label.lang !== locale() ? label.lang : undefined}>
+                    {label.text}
+                    {s.retiredAt ? ` ${t('admin.user.retiredSubject')}` : ''}
+                  </option>
+                );
+              })}
+          </select>
+        </div>
+        <button type="submit" className="primary">
+          {t('admin.dueReview.apply')}
+        </button>
+      </form>
+
+      <h2>{t('admin.dueReview.list')}</h2>
+      {list.state === 'loading' && <p role="status">{t('admin.dueReview.loading')}</p>}
+      {list.state === 'error' && <LoadFailed message={list.message} onRetry={() => void load()} />}
+      {list.state === 'ready' && list.data.lessons.length === 0 && (
+        <p role="status">
+          {list.data.maxAgeDays === 0 ? t('admin.dueReview.emptyCurriculumOnly') : t('admin.dueReview.empty', { days: list.data.maxAgeDays })}
+        </p>
+      )}
+      {list.state === 'ready' && list.data.lessons.length > 0 && (
+        <>
+          <p className="hint" role="status">
+            {list.data.maxAgeDays === 0
+              ? tn('admin.dueReview.countCurriculumOnly', list.data.lessons.length)
+              : tn('admin.dueReview.count', list.data.lessons.length, { days: list.data.maxAgeDays })}
+            {list.data.lessons.length >= DUE_REVIEW_LIMIT ? ` ${t('admin.dueReview.limitNote', { limit: DUE_REVIEW_LIMIT })}` : ''}
+          </p>
+          <ul className="lesson-list" aria-label={t('admin.dueReview.list')}>
+            {list.data.lessons.map((l) => {
+              const entry = subjectByCode?.get(l.subjectCode);
+              const subjectLabel = entry ? entryLabel(entry, locale()) : { text: l.subjectCode, lang: null };
+              return (
+                <li key={l.lessonId} className="lesson-card">
+                  <h3 lang={l.language} dir={dirOf(l.language)}>
+                    <Link to={paths.publication(l.publicId)}>{l.title}</Link>
+                  </h3>
+                  <p className="lesson-meta">
+                    {l.dueByAge && <span className="state state-changes">{t('admin.dueReview.reasonAge')}</span>}
+                    {l.dueByCurriculum && <span className="state state-report-open">{t('admin.dueReview.reasonCurriculum')}</span>}
+                  </p>
+                  <p className="lesson-context">
+                    <CatalogueName label={subjectLabel} /> · {LANGUAGE_LABELS[l.language]} · {t('admin.lesson.revision', { number: l.revisionNumber })} ·{' '}
+                    {t('admin.dueReview.reviewedBy', { name: l.approverName, date: formatDateTime(l.approvedAt) })}
+                  </p>
+                  {l.curriculumChangedAt && (
+                    <p className="lesson-context">{t('admin.dueReview.curriculumChanged', { date: formatDateTime(l.curriculumChangedAt) })}</p>
+                  )}
+                  <div className="actions">
+                    <Link className="button" to={paths.publication(l.publicId)}>
+                      {t('admin.dueReview.openPublication')}
+                    </Link>
+                    <a className="button" href={paths.readerLesson(l.publicId)}>
+                      {t('admin.lesson.viewPublished')}
+                    </a>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </AdminPage>
   );
 }
 

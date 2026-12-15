@@ -103,11 +103,13 @@ func TestBrowserReaderServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	rich := f.publish(f.approved(0, richDoc("TEST Équations et nombres complexes"), "fr", &ch))
-	seedBrowserCatalogue(f, ch, rich) // public catalogue journey (public.spec.mjs)
+	// Seed the Arabic lesson before seedBrowserCatalogue so both French and
+	// Arabic published lessons predate the current edition for due-review tests.
 	f.publish(f.approved(0, readerDoc("TEST درس تجريبي", "ar",
 		para(text("نص تجريبي يحتوي على صيغة "), map[string]any{"type": "math", "text": `\sqrt{a^2 + b^2}`}),
 		map[string]any{"type": "displayMath", "text": `\lim_{n \to +\infty} \left(1 + \frac{1}{n}\right)^n = e`},
 	), "ar", &ch))
+	seedBrowserCatalogue(f, ch, rich) // public catalogue journey (public.spec.mjs)
 	// LMS-B08 course journey (tests/browser-reader/course.spec.mjs): a TEST
 	// course author's three published lessons in a published TEST course of
 	// two modules, and a TEST student account with the test password.
@@ -153,6 +155,11 @@ func TestBrowserReaderServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Remove(tokenFile) })
+
+	// Real browsers compare cookie Expires against wall time. The unit-test
+	// clock is fixed; align this long-lived browser fixture before any browser
+	// signs in so its cookies do not expire as the calendar advances.
+	f.clock.Advance(time.Since(f.clock.Now()))
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()

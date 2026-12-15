@@ -38,6 +38,8 @@ describe('editorial API', () => {
     await ed.publishQueue();
     await ed.publishRevision(12);
     await ed.publish(12);
+    await ed.dueForReview();
+    await ed.dueForReview({ maxAgeDays: 0, subject: 'test-math' });
     await ed.lessonPublication('0b9c1d2e-0000-4000-8000-000000000000');
     await ed.withdraw(12, 'Erreur.', 9);
     await ed.unpublish(4, 'Urgence.', 9);
@@ -54,6 +56,8 @@ describe('editorial API', () => {
       ['GET', '/api/publish/queue', undefined],
       ['GET', '/api/publish/revisions/12', undefined],
       ['POST', '/api/revisions/12/publish', {}],
+      ['GET', '/api/admin/lessons/due-review', undefined],
+      ['GET', '/api/admin/lessons/due-review?maxAgeDays=0&subject=test-math', undefined],
       ['GET', '/api/lessons/0b9c1d2e-0000-4000-8000-000000000000/publication', undefined],
       ['POST', '/api/revisions/12/withdraw', { reason: 'Erreur.', expectedPublishedRevisionId: 9 }],
       ['POST', '/api/lessons/4/unpublish', { reason: 'Urgence.', expectedPublishedRevisionId: 9 }],

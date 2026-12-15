@@ -7,7 +7,7 @@ import { paths } from '../editorialRoutes';
 import type { Route } from '../router';
 import { canHandleReports, type Spaces } from '../spaces';
 import { Link } from '../ui/Link';
-import { AdminLessonsPage, LessonPublicationPage } from './AdminPages';
+import { AdminDueReviewPage, AdminLessonsPage, LessonPublicationPage } from './AdminPages';
 import { AdminCoursePage, AdminCoursesPage } from './CourseAdminPages';
 import { CoursePublishPage, CourseReviewPage } from './CourseReviewPages';
 import { UserListPage, UserPage } from './UserPages';
@@ -32,7 +32,7 @@ export const SPACE_LINKS: SpaceLink[] = [
   { key: 'review', label: t('shell.space.review'), to: paths.reviewQueue, description: t('shell.space.reviewText'), available: (s) => s.reviewer, routes: ['reviewQueue', 'reviewRevision', 'reviewCourse'] },
   { key: 'publish', label: t('shell.space.publish'), to: paths.publishQueue, description: t('shell.space.publishText'), available: (s) => s.publisher, routes: ['publishQueue', 'publishRevision', 'publishCourse'] },
   { key: 'reports', label: t('shell.space.reports'), to: paths.reports, description: t('shell.space.reportsText'), available: canHandleReports, routes: ['reports', 'report'] },
-  { key: 'admin', label: t('shell.space.admin'), to: paths.adminLessons, description: t('shell.space.adminText'), available: (s) => s.administrator, routes: ['adminLessons', 'adminCourses', 'adminCourse', 'adminUsers', 'adminUser', 'adminCatalogue', 'adminCurriculum', 'adminSection', 'adminEdition'] },
+  { key: 'admin', label: t('shell.space.admin'), to: paths.adminLessons, description: t('shell.space.adminText'), available: (s) => s.administrator, routes: ['adminLessons', 'adminDueReview', 'adminCourses', 'adminCourse', 'adminUsers', 'adminUser', 'adminCatalogue', 'adminCurriculum', 'adminSection', 'adminEdition'] },
 ];
 
 /** Navigation links for the editorial spaces this account can use. */
@@ -80,6 +80,8 @@ export function editorialPage(route: EditorialRoute, spaces: Spaces): ReactNode 
       return <PublishRevisionPage key={route.revisionId} revisionId={route.revisionId} />;
     case 'adminLessons':
       return <AdminLessonsPage />;
+    case 'adminDueReview':
+      return <AdminDueReviewPage />;
     case 'adminUsers':
       return <UserListPage />;
     case 'adminUser':
