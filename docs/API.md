@@ -79,6 +79,8 @@ Served by `cmd/server` (not `cmd/renderer`). Status: **LRN-005 foundation, the L
 | 422 | `image_too_complex` | Decoding the image would need more than 192 MiB (estimated from its headers: large progressive JPEGs without chroma subsampling, large lossless or transparent WebP, large interlaced 16-bit PNG), or its re-encoded form would exceed 16 MiB; export photos as standard JPEG and screenshots or drawings as 8-bit PNG, or reduce the size |
 | 422 | `comment_required` | A change request without a comment (missing, null or only whitespace) |
 | 422 | `invalid_comment` | A review comment over 5000 characters or containing a NUL character |
+| 422 | `checklist_incomplete` | An approval attempted without confirming every item of the active lesson review checklist |
+| 422 | `invalid_checklist` | A review checklist with an unsupported version, unknown item code or invalid answer value |
 | 422 | `note_required` / `invalid_note` | Error report resolution without a note (missing, null or only whitespace), or with one over 2000 characters or containing control (other than line feeds) or bidirectional formatting characters |
 | 422 | `invalid_input` | A curriculum code, name, label or display order, a catalogue display name or order, an invitation email or lifetime, a user search, or a course field, is malformed (`message` says which rule) |
 | 422 | `placement_invalid` | A curriculum selection the rules refuse: a retired subject or chapter, a chapter that is not in the assignment's subject, a chapter listed twice, or making current an edition that assigns a retired subject or chapter (`message` names them); for a course draft, an assignment that cannot be newly selected or of another subject, or a module chapter in none of the draft's assignments or retired (`message` says which) |
@@ -221,7 +223,7 @@ Returned by every lesson endpoint that succeeds with a body:
 ```
 
 - `status`: `draft`, `in_review`, `changes_requested` or `approved`. Publication is a lesson pointer, not a status.
-- `authorId` is the revision's author. `review` is `null` until a reviewer decides, then `{"action": "approve" | "request_changes", "reviewerId": 9, "comment": "…" | null, "decidedAt": "…"}`; a change request always has a comment, which is the author's feedback. `approvedBy` is the approving reviewer's ID for approved revisions, otherwise `null`.
+- `authorId` is the revision's author. `review` is `null` until a reviewer decides, then `{"action": "approve" | "request_changes", "reviewerId": 9, "comment": "…" | null, "decidedAt": "…", "checklist": {"version": 1, "items": {"mathematical_accuracy": "confirmed", …}} | null}`; a change request always has a comment, which is the author's feedback, and `checklist` carries the versioned structured checklist recorded with the decision (`null` only for legacy decisions recorded before migration 0018). Checklist answers are never displayed on public or student reader pages. `approvedBy` is the approving reviewer's ID for approved revisions, otherwise `null`.
 - `title`, `objectives`, `language` and `schemaVersion` are read from `content`; they are not sent separately.
 - `content` is the stored schema v1 document ([fixtures/README.md](fixtures/README.md)), with embedded exercises and solutions. The server stores a canonical compact form, so key order and spacing may differ from what was sent.
 - `version` changes on every save and on submission. Send it back as `expectedVersion`.
@@ -360,17 +362,23 @@ Optional query parameter `subjectId` (a positive integer, at most once; no other
 
 ### `POST /api/review/revisions/{revisionId}/approve`
 
-Body `{"comment": "…"}`; `comment` is optional (omitted, null, empty or whitespace means no comment), trimmed, at most 5000 characters.
+Body `{"comment": "…", "checklist": {"version": 1, "items": {"mathematical_accuracy": "confirmed", "curriculum_alignment": "confirmed", "language_clarity": "confirmed", "exercises_and_solutions": "confirmed", "media_rights": "confirmed"}}}`:
 
-- `200` revision object with `status` `approved`, `review` and `approvedBy` set. The snapshot is otherwise unchanged; the revision stays the lesson's active candidate until published.
-- `409 not_in_review` (a draft, or already decided: of two concurrent decisions exactly one is applied), `403 self_review`, `404 not_found`, `400`, `415`, `422 invalid_comment`.
+- `comment` is optional (omitted, null, empty or whitespace means no comment), trimmed, at most 5000 characters.
+- `checklist` is required: `version` must be the active checklist version (`1`), and `items` must contain every item of that version with value `"confirmed"`. Both the server and the database trigger reject approvals without every active item confirmed; recorded checklist answers are immutable with the review decision.
+
+- `200` revision object with `status` `approved`, `review` (including `checklist`) and `approvedBy` set. The snapshot is otherwise unchanged; the revision stays the lesson's active candidate until published.
+- `409 not_in_review` (a draft, or already decided: of two concurrent decisions exactly one is applied), `403 self_review`, `404 not_found`, `400 invalid_request`, `415`, `422 invalid_comment | checklist_incomplete | invalid_checklist`.
 
 ### `POST /api/review/revisions/{revisionId}/request-changes`
 
-Body `{"comment": "…"}`; `comment` is required (non-blank, at most 5000 characters).
+Body `{"comment": "…", "checklist": {"version": 1, "items": {"mathematical_accuracy": "failed"}}}`:
 
-- `200` revision object with `status` `changes_requested` and `review` set. The revision is kept as history; the lesson accepts a successor draft.
-- `422 comment_required | invalid_comment`, then the same errors as approve.
+- `comment` is required (non-blank, at most 5000 characters).
+- `checklist` is optional when no specific item is marked (omitted records the active version `1` with `{}`), or an object with `version` equal to the active version (`1`) and `items` mapping valid item codes of that version to `"confirmed"` or `"failed"`.
+
+- `200` revision object with `status` `changes_requested` and `review` (including `checklist`) set. The revision is kept as history; the lesson accepts a successor draft.
+- `422 comment_required | invalid_comment | invalid_checklist`, then the same errors as approve.
 
 ### `GET /api/review/media/{mediaId}`
 

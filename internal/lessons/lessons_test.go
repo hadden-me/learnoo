@@ -231,12 +231,14 @@ func (f fixture) decide(rev int64, action, set string) error {
 	}
 	defer func() { _ = tx.Rollback(f.ctx) }()
 	var comment *string
+	checklist := `{"mathematical_accuracy":"confirmed","curriculum_alignment":"confirmed","language_clarity":"confirmed","exercises_and_solutions":"confirmed","media_rights":"confirmed"}`
 	if action == "request_changes" {
 		c := "Simulated reviewer comment."
 		comment = &c
+		checklist = `{"mathematical_accuracy":"failed"}`
 	}
-	if _, err := tx.Exec(f.ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, comment) VALUES ($1, $2, $3, $4)`,
-		rev, f.reviewer, action, comment); err != nil {
+	if _, err := tx.Exec(f.ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, comment, checklist_version, checklist_answers) VALUES ($1, $2, $3, $4, 1, $5::jsonb)`,
+		rev, f.reviewer, action, comment, checklist); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(f.ctx, `UPDATE lesson_revisions SET `+set+` WHERE id = $1`, rev); err != nil {

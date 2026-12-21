@@ -49,7 +49,7 @@ func (f withdrawFixture) withdrawState() string {
 // approvedRev approves rev through the API.
 func (f withdrawFixture) approvedRev(rev revisionBody) revisionBody {
 	f.t.Helper()
-	wantStatus(f.t, "approve", f.api(f.reviewer, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{}), http.StatusOK, "")
+	wantStatus(f.t, "approve", f.api(f.reviewer, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}), http.StatusOK, "")
 	return rev
 }
 

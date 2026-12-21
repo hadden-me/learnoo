@@ -1,7 +1,9 @@
 package studioapi
 
 import (
+	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"time"
 
@@ -9,6 +11,7 @@ import (
 	"github.com/hadden-me/learnoo/internal/lessons"
 	"github.com/hadden-me/learnoo/internal/permissions"
 	"github.com/hadden-me/learnoo/internal/review"
+	"github.com/hadden-me/learnoo/internal/strictjson"
 )
 
 // Review and publication endpoints (LRN-007), documented in docs/API.md.
@@ -44,16 +47,23 @@ const reviewableBy = `EXISTS (SELECT 1 FROM revision_media rm
 	WHERE rm.media_asset_id = a.id)`
 
 type decisionRequest struct {
-	Comment *string `json:"comment"`
+	Comment   *string         `json:"comment"`
+	Checklist json.RawMessage `json:"checklist"`
 }
 
-var decisionKeys = []string{"comment"}
+var decisionKeys = []string{"comment", "checklist"}
+
+type checklistJSON struct {
+	Version int               `json:"version"`
+	Items   map[string]string `json:"items"`
+}
 
 type decisionJSON struct {
-	Action     string    `json:"action"`
-	ReviewerID int64     `json:"reviewerId"`
-	Comment    *string   `json:"comment"`
-	DecidedAt  time.Time `json:"decidedAt"`
+	Action     string         `json:"action"`
+	ReviewerID int64          `json:"reviewerId"`
+	Comment    *string        `json:"comment"`
+	DecidedAt  time.Time      `json:"decidedAt"`
+	Checklist  *checklistJSON `json:"checklist"`
 }
 
 func toDecisionJSON(d *lessons.Decision) *decisionJSON {
@@ -65,7 +75,33 @@ func toDecisionJSON(d *lessons.Decision) *decisionJSON {
 		c := d.Comment
 		out.Comment = &c
 	}
+	if d.Checklist != nil {
+		items := map[string]string{}
+		maps.Copy(items, d.Checklist.Items)
+		out.Checklist = &checklistJSON{Version: d.Checklist.Version, Items: items}
+	}
 	return out
+}
+
+func decodeChecklistJSON(raw json.RawMessage) (*review.Checklist, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var wire struct {
+		Version int               `json:"version"`
+		Items   map[string]string `json:"items"`
+	}
+	if err := strictjson.Unmarshal(raw, &wire); err != nil {
+		return nil, err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &keys); err != nil {
+		return nil, err
+	}
+	if _, hasVersion := keys["version"]; !hasVersion || wire.Items == nil {
+		return nil, errors.New("checklist requires version and items")
+	}
+	return &review.Checklist{Version: wire.Version, Items: wire.Items}, nil
 }
 
 type queueItemJSON struct {
@@ -172,12 +208,16 @@ func (h *Handlers) decide(w http.ResponseWriter, r *http.Request, action string)
 	if req.Comment != nil {
 		comment = *req.Comment
 	}
+	checklist, err := decodeChecklistJSON(req.Checklist)
+	if err != nil {
+		badRequest(w, "checklist must be an object with integer version and string-valued items.")
+		return
+	}
 	var rev lessons.Revision
-	var err error
 	if action == review.ActionApprove {
-		rev, err = h.Review.Approve(r.Context(), actor(r), id, comment)
+		rev, err = h.Review.Approve(r.Context(), actor(r), id, comment, checklist)
 	} else {
-		rev, err = h.Review.RequestChanges(r.Context(), actor(r), id, comment)
+		rev, err = h.Review.RequestChanges(r.Context(), actor(r), id, comment, checklist)
 	}
 	if err != nil {
 		h.writeReviewError(w, action, err)
@@ -230,6 +270,10 @@ func (h *Handlers) writeReviewError(w http.ResponseWriter, op string, err error)
 		auth.WriteError(w, http.StatusUnprocessableEntity, "comment_required", "Explain the requested changes in a comment.")
 	case errors.Is(err, review.ErrInvalidComment):
 		auth.WriteError(w, http.StatusUnprocessableEntity, "invalid_comment", "The comment must be text of at most 5000 characters.")
+	case errors.Is(err, review.ErrChecklistIncomplete):
+		auth.WriteError(w, http.StatusUnprocessableEntity, "checklist_incomplete", "Confirm every item of the review checklist before approving.")
+	case errors.Is(err, review.ErrInvalidChecklist):
+		auth.WriteError(w, http.StatusUnprocessableEntity, "invalid_checklist", "The review checklist version, item code or answer is not valid.")
 	case errors.Is(err, review.ErrRejected):
 		auth.WriteError(w, http.StatusConflict, "immutable", "The change was rejected by a database guard.")
 	default:

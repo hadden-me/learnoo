@@ -451,13 +451,32 @@ func TestUpgradeBackfillsSubmissionAudit(t *testing.T) {
 		f.mustExec(`UPDATE lesson_revisions SET status = 'in_review', submitted_at = now() - interval '1 hour' WHERE id = $1`, rev.ID)
 		return rev
 	}
+	// Before 0018 review_decisions had no checklist columns.
+	decideBare := func(revID int64, action, status string, comment *string) {
+		tx, err := db.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, comment) VALUES ($1, $2, $3, $4)`,
+			revID, f.reviewer, action, comment); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE lesson_revisions SET status = $2 WHERE id = $1`, revID, status); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
 	published := submitBare("Upgrade published")
-	f.mustApprove(published.ID)
+	decideBare(published.ID, "approve", "approved", nil)
 	if err := f.publish(published.LessonID, published.ID); err != nil {
 		t.Fatal(err)
 	}
 	sentBack := submitBare("Upgrade changes requested")
-	f.mustRequestChanges(sentBack.ID)
+	fb := "Simulated reviewer comment."
+	decideBare(sentBack.ID, "request_changes", "changes_requested", &fb)
 	inReview := submitBare("Upgrade in review")
 	draft := f.lesson("Upgrade draft")
 

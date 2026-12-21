@@ -33,11 +33,19 @@ export type Chapter = CatalogueEntry;
 
 export type RevisionStatus = 'draft' | 'in_review' | 'changes_requested' | 'approved';
 
+export type ReviewChecklistStatus = 'confirmed' | 'failed';
+
+export interface ReviewChecklist {
+  version: number;
+  items: Record<string, ReviewChecklistStatus>;
+}
+
 export interface Review {
   action: 'approve' | 'request_changes';
   reviewerId: number;
   comment: string | null;
   decidedAt: string;
+  checklist: ReviewChecklist | null;
 }
 
 export interface Revision {

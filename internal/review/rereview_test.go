@@ -169,7 +169,7 @@ func TestDueForReviewCurriculumChanges(t *testing.T) {
 	w.published(mathRev)
 
 	otherSub := w.submitted(w.author, otherSubject, "Physics lesson")
-	otherRev, err := w.review.Approve(w.ctx, otherReviewer, otherSub.ID, "")
+	otherRev, err := w.review.Approve(w.ctx, otherReviewer, otherSub.ID, "", review.CompleteChecklist())
 	if err != nil {
 		t.Fatal(err)
 	}

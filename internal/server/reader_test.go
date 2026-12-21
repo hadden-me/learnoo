@@ -193,7 +193,7 @@ func (f readerFixture) approved(lessonID int64, content []byte, lang string, cha
 	if rev, err = f.ls.Submit(ctx, f.author.id, rev.ID, rev.Version); err != nil {
 		f.t.Fatal(err)
 	}
-	if rev, err = f.rs.Approve(ctx, f.reviewer.id, rev.ID, ""); err != nil {
+	if rev, err = f.rs.Approve(ctx, f.reviewer.id, rev.ID, "", review.CompleteChecklist()); err != nil {
 		f.t.Fatal(err)
 	}
 	return rev

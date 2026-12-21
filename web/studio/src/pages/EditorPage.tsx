@@ -18,6 +18,7 @@ import { BASE, navigate } from '../router';
 import { lessonExtensions } from '../schema/extensions';
 import { Link } from '../ui/Link';
 import { RecoveryList } from '../ui/RecoveryList';
+import { RecordedChecklist } from '../editorial/checklist';
 import { findLessonRecovery } from '../recovery';
 
 const schema = getSchema(lessonExtensions);
@@ -237,6 +238,7 @@ function SubmittedRevision({ lesson, revision, feedback, onDraft }: { lesson: Ow
         {revision.submittedAt && <p className="hint">{t('lessons.page.submittedOn', { date: formatDateTime(revision.submittedAt) })}</p>}
         {revision.review?.action === 'approve' && <p className="hint">{t('lessons.page.approvedOn', { date: formatDateTime(revision.review.decidedAt) })}</p>}
         {revision.review?.action === 'approve' && revision.review.comment && <blockquote dir="auto">{revision.review.comment}</blockquote>}
+        {revision.review?.action === 'approve' && revision.review.checklist && <RecordedChecklist checklist={revision.review.checklist} compact />}
         {canStart && (
           <button type="button" className="primary" onClick={() => void startDraft()} disabled={busy}>
             {revision.status === 'changes_requested' ? t('lessons.page.createCorrected') : t('lessons.page.createNew')}

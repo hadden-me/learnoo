@@ -102,7 +102,7 @@ func TestListDueReviewCLI(t *testing.T) {
 	if rev, err = ls.Submit(ctx, authorID, rev.ID, rev.Version); err != nil {
 		t.Fatal(err)
 	}
-	if rev, err = rs.Approve(ctx, reviewerID, rev.ID, ""); err != nil {
+	if rev, err = rs.Approve(ctx, reviewerID, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := rs.Publish(ctx, publisherID, rev.ID); err != nil {

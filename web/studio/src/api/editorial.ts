@@ -4,7 +4,7 @@
 // Built on the authoring client (client.ts): same session, CSRF handling and
 // typed errors. Every rule is enforced by the server; nothing here grants or
 // hides access on its own.
-import type { Api, Revision } from './client';
+import type { Api, ReviewChecklist, Revision } from './client';
 
 export interface ReviewQueueItem {
   revisionId: number;
@@ -153,9 +153,11 @@ export function editorialApi(api: Api) {
     reviewQueue: async (subjectId?: number) =>
       (await api.request<{ revisions: ReviewQueueItem[] }>('GET', `/api/review/queue${subjectId ? `?subjectId=${subjectId}` : ''}`)).revisions,
     reviewRevision: (id: number) => api.request<Revision>('GET', `/api/review/revisions/${id}`),
-    /** `comment` is optional for approval (blank means none). */
-    approve: (id: number, comment: string) => api.request<Revision>('POST', `/api/review/revisions/${id}/approve`, { json: comment.trim() ? { comment } : {} }),
-    requestChanges: (id: number, comment: string) => api.request<Revision>('POST', `/api/review/revisions/${id}/request-changes`, { json: { comment } }),
+    /** `comment` is optional for approval (blank means none); `checklist` must confirm every active item. */
+    approve: (id: number, comment: string, checklist: ReviewChecklist) =>
+      api.request<Revision>('POST', `/api/review/revisions/${id}/approve`, { json: comment.trim() ? { comment, checklist } : { checklist } }),
+    requestChanges: (id: number, comment: string, checklist?: ReviewChecklist) =>
+      api.request<Revision>('POST', `/api/review/revisions/${id}/request-changes`, { json: checklist ? { comment, checklist } : { comment } }),
 
     publishQueue: async () => (await api.request<{ revisions: PublishQueueItem[] }>('GET', '/api/publish/queue')).revisions,
     /** The revision with its queue facts (current pointer, stale base, names). */

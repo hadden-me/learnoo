@@ -48,7 +48,7 @@ func TestRetiredEntriesCannotBeNewlySelected(t *testing.T) {
 	if rev, err = ls.Submit(e.ctx, e.authorID, rev.ID, rev.Version); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := rs.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err := rs.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := rs.Publish(e.ctx, e.authorID, rev.ID); err != nil {

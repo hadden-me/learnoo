@@ -218,6 +218,10 @@ for (const loc of LOCALES) {
     await expect(page.locator('main h1').first()).toContainText(title);
     await page.locator('.lesson-preview .katex, .lesson-preview p').first().waitFor();
     await audit(page, loc, 'review page');
+    // Trigger inline checklist validation error and verify accessibility & layout at 360px/640px in both locales.
+    await page.locator('.decision button.primary').click();
+    await expect(page.locator('#review-checklist-error')).toBeVisible();
+    await audit(page, loc, 'review page checklist error');
     expect(problems).toEqual([]);
   });
 

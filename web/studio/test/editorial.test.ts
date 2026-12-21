@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Api, ApiError } from '../src/api/client';
 import { editorialApi, type LessonPublication, type LessonRevisionState } from '../src/api/editorial';
 import { describeEditorialError } from '../src/api/editorialMessages';
+import { completeChecklist } from '../src/editorial/checklist';
 import { groupBySubject } from '../src/editorial/ReviewPages';
 import { latestOnly } from '../src/editorial/common';
 import { excerpt } from '../src/editorial/ReportPages';
@@ -32,9 +33,12 @@ describe('editorial API', () => {
     const ed = editorialApi(new Api({ fetch: server.fetch }));
     await ed.reviewQueue();
     await ed.reviewQueue(3);
-    await ed.approve(12, '   ');
-    await ed.approve(12, 'Très clair.');
+    const full = completeChecklist();
+    const failed = { version: 1, items: { mathematical_accuracy: 'failed' as const } };
+    await ed.approve(12, '   ', full);
+    await ed.approve(12, 'Très clair.', full);
     await ed.requestChanges(12, 'Précisez.');
+    await ed.requestChanges(12, 'Corrigez.', failed);
     await ed.publishQueue();
     await ed.publishRevision(12);
     await ed.publish(12);
@@ -48,9 +52,10 @@ describe('editorial API', () => {
     expect(sent).toEqual([
       ['GET', '/api/review/queue', undefined],
       ['GET', '/api/review/queue?subjectId=3', undefined],
-      ['POST', '/api/review/revisions/12/approve', {}],
-      ['POST', '/api/review/revisions/12/approve', { comment: 'Très clair.' }],
+      ['POST', '/api/review/revisions/12/approve', { checklist: full }],
+      ['POST', '/api/review/revisions/12/approve', { comment: 'Très clair.', checklist: full }],
       ['POST', '/api/review/revisions/12/request-changes', { comment: 'Précisez.' }],
+      ['POST', '/api/review/revisions/12/request-changes', { comment: 'Corrigez.', checklist: failed }],
       ['GET', '/api/publish/queue', undefined],
       ['GET', '/api/publish/revisions/12', undefined],
       ['POST', '/api/revisions/12/publish', {}],
@@ -73,6 +78,8 @@ describe('editorial API', () => {
     expect(describeEditorialError(new ApiError(409, 'already_published', 'x'))).toContain('restauration');
     expect(describeEditorialError(new ApiError(409, 'withdrawn', 'x'))).toContain('retirée');
     expect(describeEditorialError(new ApiError(409, 'not_open', 'x'))).toContain('déjà été traité');
+    expect(describeEditorialError(new ApiError(422, 'checklist_incomplete', 'x'))).toContain('liste de vérification');
+    expect(describeEditorialError(new ApiError(422, 'invalid_checklist', 'x'))).toContain('Liste de vérification refusée');
     expect(describeEditorialError(new ApiError(409, 'retry', 'x'))).toContain('réessayez');
     expect(describeEditorialError(new ApiError(0, 'network', 'x'))).toContain('ne répond pas');
     expect(describeEditorialError('boom')).toBe('Erreur inattendue dans le Studio.');

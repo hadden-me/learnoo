@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/hadden-me/learnoo/internal/coursetest"
 	"github.com/hadden-me/learnoo/internal/database"
 	"github.com/hadden-me/learnoo/internal/database/dbtest"
+	"github.com/hadden-me/learnoo/internal/lessons"
 	"github.com/hadden-me/learnoo/internal/reports"
 	"github.com/hadden-me/learnoo/migrations"
 	"github.com/jackc/pgx/v5"
@@ -377,7 +379,37 @@ func TestUpgradeFromB04KeepsExistingRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := newEnvOn(t, pool)
-	l := e.published(lesson{}, e.subject, "TEST Avant la mise à jour")
+	// Before 0018 review_decisions had no checklist columns.
+	rev, err := e.lessons.CreateLesson(ctx, e.author, lessons.NewLesson{SubjectID: e.subject, Language: "fr",
+		Fields: lessons.Fields{Content: doc("TEST Avant la mise à jour")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rev, err = e.lessons.Submit(ctx, e.author, rev.ID, rev.Version); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action) VALUES ($1, $2, 'approve')`, rev.ID, e.reviewer); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE lesson_revisions SET status = 'approved' WHERE id = $1`, rev.ID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.review.Publish(ctx, e.publisher, rev.ID); err != nil {
+		t.Fatal(err)
+	}
+	l := lesson{id: rev.LessonID, revision: rev.ID, number: rev.Number}
+	if err := pool.QueryRow(ctx, `SELECT public_id::text FROM lessons WHERE id = $1`, rev.LessonID).Scan(&l.publicID); err != nil {
+		t.Fatal(err)
+	}
 	c := e.course("TEST Cours avant", l)
 	if err := e.exec(`INSERT INTO bookmarks (user_id, lesson_id) VALUES ($1, $2)`, e.student, l.id); err != nil {
 		t.Fatal(err)
@@ -409,7 +441,7 @@ func TestUpgradeFromB04KeepsExistingRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) == 0 || applied[len(applied)-1] != "0017_course_reading.sql" {
+	if !slices.Contains(applied, "0017_course_reading.sql") { // later migrations may follow
 		t.Fatalf("applied %v", applied)
 	}
 	if after := snapshot(); after != before {

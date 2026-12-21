@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   not_in_review: t('review.error.not_in_review'),
   comment_required: t('review.error.comment_required'),
   invalid_comment: t('review.error.invalid_comment'),
+  checklist_incomplete: t('review.error.checklist_incomplete'),
+  invalid_checklist: t('review.error.invalid_checklist'),
   not_approved: t('review.error.not_approved'),
   already_published: t('review.error.already_published'),
   stale_base: t('review.error.stale_base'),

@@ -96,8 +96,26 @@ async function openFromQueue(page, title) {
   await expect(page.getByTestId('review-preview').getByRole('heading', { level: 1 })).toHaveText(title);
 }
 
+const completeChecklist = {
+  version: 1,
+  items: {
+    mathematical_accuracy: 'confirmed',
+    curriculum_alignment: 'confirmed',
+    language_clarity: 'confirmed',
+    exercises_and_solutions: 'confirmed',
+    media_rights: 'confirmed',
+  },
+};
+
+async function confirmChecklist(page) {
+  for (const radio of await page.locator('.review-checklist input[value="confirmed"]').all()) {
+    await radio.check();
+  }
+}
+
 async function approveInUI(page, title, comment = '') {
   await openFromQueue(page, title);
+  await confirmChecklist(page);
   if (comment) await page.getByLabel('Commentaire pour l’auteur').fill(comment);
   await page.getByRole('button', { name: 'Approuver…' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Approuver', exact: true }).click();
@@ -135,6 +153,12 @@ test('full editorial journey: review, change request, second reviewer, publicati
   await expect(r.page.getByTestId('review-preview').locator('.katex').first()).toBeVisible();
   await expect(r.page.locator('.facts')).toContainText('TEST Autrice Amel');
   await expect(r.page.locator('.facts')).toContainText('TEST Mathématiques · TEST Nombres complexes');
+  // Approving without confirming every checklist item is refused in place, focusing the first unconfirmed item.
+  await r.page.getByRole('button', { name: 'Approuver…' }).click();
+  await expect(r.page.locator('#review-checklist-error')).toContainText('5 points restants');
+  await expect(r.page.locator('input[name="checklist-mathematical_accuracy"][value="confirmed"]')).toBeFocused();
+  // Mark failed checklist items for the change request.
+  await r.page.locator('input[name="checklist-exercises_and_solutions"][value="failed"]').check();
   // A change request needs a comment: refused in place, focus on the field.
   await r.page.getByRole('button', { name: 'Demander des modifications…' }).click();
   await expect(r.page.getByText('le commentaire est obligatoire')).toBeVisible();
@@ -143,17 +167,21 @@ test('full editorial journey: review, change request, second reviewer, publicati
   await r.page.getByRole('button', { name: 'Demander des modifications…' }).click();
   const confirm = r.page.getByRole('dialog', { name: 'Demander des modifications ?' });
   await expect(confirm).toContainText('TEST Ajoutez un exemple numérique.');
+  await expect(confirm).toContainText('Exercices et corrigés exacts');
   await confirm.getByRole('button', { name: 'Envoyer la demande' }).click();
   await expect(r.page.getByText(`Modifications demandées pour « ${title} »`)).toBeVisible();
   await expect(r.page.getByRole('link', { name: title })).toHaveCount(0);
   await r.page.screenshot({ path: 'test-results/editorial-review-queue-desktop.png', fullPage: true });
 
-  // The author reads the feedback, drafts the successor and resubmits.
+  // The author reads the feedback (including failed checklist item), drafts the successor and resubmits.
   await a.page.getByRole('link', { name: 'Mes leçons' }).first().click();
   const card = a.page.getByRole('listitem').filter({ hasText: title });
   await expect(card).toContainText('Retour du relecteur à traiter');
   await card.getByRole('link').click();
-  await expect(a.page.getByRole('region', { name: 'Le relecteur a demandé des modifications' })).toContainText('TEST Ajoutez un exemple numérique.');
+  const feedbackRegion = a.page.getByRole('region', { name: 'Le relecteur a demandé des modifications' });
+  await expect(feedbackRegion).toContainText('TEST Ajoutez un exemple numérique.');
+  await expect(feedbackRegion).toContainText('Exercices et corrigés exacts');
+  await expect(feedbackRegion).toContainText('À corriger');
   await a.page.getByRole('button', { name: 'Créer la version corrigée' }).click();
   await editor(a.page).click();
   await a.page.keyboard.press('ControlOrMeta+End');
@@ -339,7 +367,7 @@ test('unauthorized accounts see no editorial controls, and the server refuses th
   await a.page.goto('/studio/admin');
   await expect(a.page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible();
   const token = await csrf(a.page);
-  const approve = await a.page.request.post(`/api/review/revisions/${inReview.id}/approve`, { data: {}, headers: { 'X-CSRF-Token': token } });
+  const approve = await a.page.request.post(`/api/review/revisions/${inReview.id}/approve`, { data: { checklist: completeChecklist }, headers: { 'X-CSRF-Token': token } });
   expect(approve.status()).toBe(403);
 
   // A reviewer of another subject sees nothing of test-math.
@@ -364,7 +392,7 @@ test('unauthorized accounts see no editorial controls, and the server refuses th
   await ar.page.goto(`/studio/review/revisions/${own.id}`);
   await expect(ar.page.getByRole('heading', { name: 'Vous êtes l’auteur de cette révision' })).toBeVisible();
   await expect(ar.page.getByRole('button', { name: /Approuver|Demander des modifications/ })).toHaveCount(0);
-  const self = await ar.page.request.post(`/api/review/revisions/${own.id}/approve`, { data: {}, headers: { 'X-CSRF-Token': await csrf(ar.page) } });
+  const self = await ar.page.request.post(`/api/review/revisions/${own.id}/approve`, { data: { checklist: completeChecklist }, headers: { 'X-CSRF-Token': await csrf(ar.page) } });
   expect(self.status()).toBe(403);
   expect((await self.json()).error.code).toBe('self_review');
 
@@ -391,7 +419,8 @@ test('an Arabic lesson is reviewed right to left at 360px with the keyboard, and
   expect(await noOverflow(r.page)).toBe(true);
   await r.page.screenshot({ path: 'test-results/editorial-review-arabic-mobile.png', fullPage: true });
 
-  // Keyboard only: type a comment, open the confirmation, back out with Escape, then confirm.
+  // Confirm checklist, then keyboard only: type a comment, open the confirmation, back out with Escape, then confirm.
+  await confirmChecklist(r.page);
   await r.page.getByLabel('Commentaire pour l’auteur').focus();
   await r.page.keyboard.type('TEST ممتاز');
   await r.page.keyboard.press('Tab');
@@ -462,7 +491,7 @@ test('stale base, a stale restore by a publisher, withdrawal of a pending candid
   const lessonId = rev.lessonId;
   const cycle = async (r, publish) => {
     const submitted = await au.call('POST', `/api/revisions/${r.id}/submit`, { expectedVersion: r.version });
-    await rv.call('POST', `/api/review/revisions/${submitted.id}/approve`, {});
+    await rv.call('POST', `/api/review/revisions/${submitted.id}/approve`, { checklist: completeChecklist });
     if (publish) await pu.call('POST', `/api/revisions/${submitted.id}/publish`, {});
     return submitted;
   };

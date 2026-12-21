@@ -88,3 +88,16 @@ code { overflow-wrap: anywhere; }
 .entry-form { max-width: 40rem; }
 .lesson-card h4 { font-size: var(--learnoo-text-body); margin: 0 0 var(--learnoo-space-1); overflow-wrap: anywhere; }
 .lesson-card h4 a { display: inline-flex; align-items: center; min-height: var(--learnoo-size-touch); }
+
+/* Structured lesson review checklist (issue #60). */
+.review-checklist { border: 1px solid var(--learnoo-color-border); border-radius: var(--learnoo-radius-control); padding: var(--learnoo-space-3); margin: 0 0 var(--learnoo-space-3); min-width: 0; min-inline-size: 0; max-inline-size: 100%; }
+.review-checklist > legend { font-weight: var(--learnoo-weight-emphasis); padding-inline: var(--learnoo-space-1); max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+.checklist-item { border: 0; border-block-start: 1px solid var(--learnoo-color-border); padding: var(--learnoo-space-2) 0 0; margin: var(--learnoo-space-2) 0 0; min-width: 0; min-inline-size: 0; max-inline-size: 100%; }
+.checklist-item > legend { font-weight: var(--learnoo-weight-emphasis); margin-block-end: var(--learnoo-space-1); max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+.checklist-choices { display: flex; flex-wrap: wrap; gap: var(--learnoo-space-1) var(--learnoo-space-3); }
+.checklist-choice { display: inline-flex; align-items: center; gap: var(--learnoo-space-2); min-height: var(--learnoo-size-touch); font-weight: var(--learnoo-weight-body); cursor: pointer; }
+.checklist-choice input { width: auto; min-height: 0; padding: 0; margin: 0; flex: none; }
+.recorded-checklist { margin-block-start: var(--learnoo-space-2); }
+.recorded-checklist.compact { margin-block-start: var(--learnoo-space-2); padding-block-start: var(--learnoo-space-2); border-block-start: 1px solid var(--learnoo-color-border); }
+.checklist-summary { list-style: none; padding: 0; margin: var(--learnoo-space-2) 0 0; display: grid; gap: var(--learnoo-space-1); }
+.checklist-summary li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--learnoo-space-2); overflow-wrap: anywhere; }

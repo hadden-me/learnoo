@@ -46,7 +46,27 @@ func TestUpgradeFrom0013KeepsExistingRows(t *testing.T) {
 	e := newEnvOn(t, pool)
 	ch := e.chapter(e.math, "ch-01")
 	p := e.edition(e.math, []int64{ch}, true)
-	pub := e.publishedLesson(e.other, e.math, "fr", "Published before the upgrade")
+	// Before 0018 review_decisions had no checklist columns.
+	pub := e.lessonDraft(e.other, e.math, "fr", "Published before the upgrade")
+	if _, err := e.lessons.Submit(ctx, pub.AuthorID, pub.ID, pub.Version); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action) VALUES ($1, $2, 'approve')`, pub.ID, e.reviewer); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE lesson_revisions SET status = 'approved' WHERE id = $1`, pub.ID); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.publish(pub)
 	draft := e.lessonDraft(e.owner, e.math, "fr", "Draft before the upgrade")
 	img := e.media(e.owner)
 	snapshot := func() string {

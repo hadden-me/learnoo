@@ -15,6 +15,7 @@ import (
 	"github.com/hadden-me/learnoo/internal/auth"
 	"github.com/hadden-me/learnoo/internal/lessons"
 	"github.com/hadden-me/learnoo/internal/permissions"
+	"github.com/hadden-me/learnoo/internal/review"
 )
 
 // Error reports (LRN-015) through the real server handler: the reader form
@@ -292,7 +293,7 @@ func TestErrorReportReviewAPI(t *testing.T) {
 		if rev, err = f.ls.Submit(ctx, f.author.id, rev.ID, rev.Version); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = f.rs.Approve(ctx, physReviewer.id, rev.ID, ""); err != nil {
+		if _, err = f.rs.Approve(ctx, physReviewer.id, rev.ID, "", review.CompleteChecklist()); err != nil {
 			t.Fatal(err)
 		}
 		return f.publish(rev)

@@ -139,7 +139,8 @@ func (e *env) approveBy(rev lessons.Revision, reviewer int64) {
 		e.t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(e.ctx) }()
-	if _, err := tx.Exec(e.ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action) VALUES ($1, $2, 'approve')`, rev.ID, reviewer); err != nil {
+	if _, err := tx.Exec(e.ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers)
+		VALUES ($1, $2, 'approve', 1, '{"mathematical_accuracy":"confirmed","curriculum_alignment":"confirmed","language_clarity":"confirmed","exercises_and_solutions":"confirmed","media_rights":"confirmed"}'::jsonb)`, rev.ID, reviewer); err != nil {
 		e.t.Fatal(err)
 	}
 	if _, err := tx.Exec(e.ctx, `UPDATE lesson_revisions SET status = 'approved' WHERE id = $1`, rev.ID); err != nil {

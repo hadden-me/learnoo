@@ -46,7 +46,7 @@ func TestCourseReviewPublicationAPI(t *testing.T) {
 		t.Helper()
 		w := e.api(lessonAuthor, http.MethodPost, fmt.Sprintf("/api/revisions/%d/submit", rev.ID), map[string]any{"expectedVersion": rev.Version})
 		wantStatus(t, "submit lesson", w, http.StatusOK, "")
-		wantStatus(t, "approve lesson", e.api(reviewer, http.MethodPost, fmt.Sprintf("/api/review/revisions/%d/approve", rev.ID), map[string]any{}), http.StatusOK, "")
+		wantStatus(t, "approve lesson", e.api(reviewer, http.MethodPost, fmt.Sprintf("/api/review/revisions/%d/approve", rev.ID), map[string]any{"checklist": completeChecklistBody()}), http.StatusOK, "")
 		wantStatus(t, "publish lesson", e.api(publisher, http.MethodPost, fmt.Sprintf("/api/revisions/%d/publish", rev.ID), map[string]any{}), http.StatusOK, "")
 	}
 	w := e.api(lessonAuthor, http.MethodPost, "/api/lessons", map[string]any{"subjectId": math, "language": "fr", "content": testDoc("Lesson", "fr")})

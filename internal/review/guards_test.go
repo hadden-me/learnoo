@@ -9,19 +9,26 @@ import (
 
 	"github.com/hadden-me/learnoo/internal/lessons"
 	"github.com/hadden-me/learnoo/internal/permissions"
+	"github.com/hadden-me/learnoo/internal/review"
 	"github.com/jackc/pgx/v5"
 )
 
 // Database guards of migrations/0006, exercised with direct SQL that
 // bypasses the Store.
 
+const completeChecklistSQL = `'{"mathematical_accuracy":"confirmed","curriculum_alignment":"confirmed","language_clarity":"confirmed","exercises_and_solutions":"confirmed","media_rights":"confirmed"}'::jsonb`
+
 func decisionSQL(rev, reviewer int64, action string, comment string) string {
 	c := "NULL"
 	if comment != "" {
 		c = "'" + comment + "'"
 	}
-	return fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, comment) VALUES (%d, %d, '%s', %s)`,
-		rev, reviewer, action, c)
+	checklist := completeChecklistSQL
+	if action == "request_changes" {
+		checklist = `'{"mathematical_accuracy":"failed"}'::jsonb`
+	}
+	return fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, comment, checklist_version, checklist_answers) VALUES (%d, %d, '%s', %s, 1, %s)`,
+		rev, reviewer, action, c, checklist)
 }
 
 func statusSQL(rev int64, status string) string {
@@ -65,7 +72,7 @@ func TestDecisionAndStatusAreAtomic(t *testing.T) {
 	wantSQLState(t, "blank comment", e.inTx(decisionSQL(rev.ID, reviewer, "request_changes", " \t"), statusSQL(rev.ID, "changes_requested")), "23514")
 	wantSQLState(t, "unknown action", e.inTx(decisionSQL(rev.ID, reviewer, "publish", ""), statusSQL(rev.ID, "approved")), "23514")
 	wantGuard(t, "backdated decision", e.inTx(
-		fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, decided_at) VALUES (%d, %d, 'approve', now() - interval '1 day')`, rev.ID, reviewer),
+		fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, decided_at, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', now() - interval '1 day', 1, %s)`, rev.ID, reviewer, completeChecklistSQL),
 		statusSQL(rev.ID, "approved")), "transaction time")
 	wantGuard(t, "unassigned reviewer", e.inTx(decisionSQL(rev.ID, e.user("stranger"), "approve", ""), statusSQL(rev.ID, "approved")), "not an active reviewer")
 	if after := e.state(rev); after != before {
@@ -95,7 +102,7 @@ func TestPublicationAndAuditAreAtomic(t *testing.T) {
 	before := e.state(rev)
 	wantGuard(t, "audit of an unapproved revision", e.inTx(auditSQL(rev.LessonID, rev.ID, "NULL", publisher), pointerSQL(rev.LessonID, fmt.Sprint(rev.ID))),
 		"is not an approved revision of lesson")
-	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	before = e.state(rev)
@@ -134,7 +141,7 @@ func TestReviewAuditIsAppendOnly(t *testing.T) {
 	reviewer := e.reviewer("reviewer", []int64{e.subject})
 	publisher := e.user("publisher", permissions.Publisher)
 	rev := e.submitted(e.author, e.subject, "Audited")
-	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "Simulated comment."); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "Simulated comment.", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.review.Publish(e.ctx, publisher, rev.ID); err != nil {
@@ -149,17 +156,23 @@ func TestReviewAuditIsAppendOnly(t *testing.T) {
 	}
 	before := snapshot()
 	for name, stmt := range map[string]string{
-		"decision comment changed":  `UPDATE review_decisions SET comment = 'Edited'`,
-		"decision reviewer changed": fmt.Sprintf(`UPDATE review_decisions SET reviewer_id = %d`, e.author),
-		"decision deleted":          `DELETE FROM review_decisions`,
-		"decisions truncated":       `TRUNCATE review_decisions`,
-		"audit actor changed":       fmt.Sprintf(`UPDATE publication_audit SET actor_id = %d`, e.author),
-		"audit time changed":        `UPDATE publication_audit SET occurred_at = occurred_at - interval '1 day'`,
-		"audit deleted":             `DELETE FROM publication_audit`,
-		"audit truncated":           `TRUNCATE publication_audit`,
+		"decision comment changed":           `UPDATE review_decisions SET comment = 'Edited'`,
+		"decision reviewer changed":          fmt.Sprintf(`UPDATE review_decisions SET reviewer_id = %d`, e.author),
+		"decision checklist version changed": `UPDATE review_decisions SET checklist_version = 1`,
+		"decision checklist answers changed": `UPDATE review_decisions SET checklist_answers = '{}'::jsonb`,
+		"decision deleted":                   `DELETE FROM review_decisions`,
+		"decisions truncated":                `TRUNCATE review_decisions`,
+		"checklist version updated":          `UPDATE review_checklist_versions SET items = ARRAY['x']`,
+		"checklist version deleted":          `DELETE FROM review_checklist_versions`,
+		"checklist version truncated":        `TRUNCATE review_checklist_versions CASCADE`,
+		"audit actor changed":                fmt.Sprintf(`UPDATE publication_audit SET actor_id = %d`, e.author),
+		"audit time changed":                 `UPDATE publication_audit SET occurred_at = occurred_at - interval '1 day'`,
+		"audit deleted":                      `DELETE FROM publication_audit`,
+		"audit truncated":                    `TRUNCATE publication_audit`,
 	} {
 		wantGuard(t, name, e.exec(stmt), "append-only")
 	}
+	wantGuard(t, "checklist version inserted at runtime", e.exec(`INSERT INTO review_checklist_versions (version, items) VALUES (2, ARRAY['fake'])`), "migrations only")
 	wantSQLState(t, "decided revision deleted", e.exec(`DELETE FROM lesson_revisions WHERE id = $1`, rev.ID), "LRN01")
 	wantSQLState(t, "truncate cascade", e.exec(`TRUNCATE lesson_revisions CASCADE`), "LRN01")
 	if after := snapshot(); after != before {
@@ -255,7 +268,7 @@ func TestReviewGuardsIgnoreTemporaryShadowTables(t *testing.T) {
 	wantGuard(t, "self-approval via shadow lesson_revisions", asRole(
 		`CREATE TEMP TABLE lesson_revisions (id bigint, lesson_id bigint, author_id bigint, subject_id bigint, status text)`,
 		fmt.Sprintf(`INSERT INTO pg_temp.lesson_revisions VALUES (%d, %d, %d, %d, 'in_review')`, own.ID, own.LessonID, e.author, e.subject),
-		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, own.ID, authorReviewer)),
+		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, %s)`, own.ID, authorReviewer, completeChecklistSQL)),
 		q(fmt.Sprintf(`UPDATE %%s.lesson_revisions SET status = 'approved' WHERE id = %d`, own.ID)),
 	), "own revision")
 	wantGuard(t, "unassigned reviewer via shadow assignments", asRole(
@@ -263,7 +276,7 @@ func TestReviewGuardsIgnoreTemporaryShadowTables(t *testing.T) {
 		`CREATE TEMP TABLE users (id bigint, disabled_at timestamptz)`,
 		fmt.Sprintf(`INSERT INTO pg_temp.reviewer_assignments VALUES (%d, %d)`, stranger, e.subject),
 		fmt.Sprintf(`INSERT INTO pg_temp.users VALUES (%d, NULL)`, stranger),
-		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, rev.ID, stranger)),
+		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, %s)`, rev.ID, stranger, completeChecklistSQL)),
 		q(fmt.Sprintf(`UPDATE %%s.lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID)),
 	), "not an active reviewer")
 	wantGuard(t, "approval via shadow review_decisions", asRole(
@@ -271,10 +284,16 @@ func TestReviewGuardsIgnoreTemporaryShadowTables(t *testing.T) {
 		fmt.Sprintf(`INSERT INTO pg_temp.review_decisions VALUES (%d, 'approve')`, rev.ID),
 		q(fmt.Sprintf(`UPDATE %%s.lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID)),
 	), "recorded matching review decision")
+	wantGuard(t, "weak checklist via shadow review_checklist_versions", asRole(
+		`CREATE TEMP TABLE review_checklist_versions (version integer, items text[])`,
+		`INSERT INTO pg_temp.review_checklist_versions VALUES (1, ARRAY['mathematical_accuracy'])`,
+		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, '{"mathematical_accuracy":"confirmed"}'::jsonb)`, rev.ID, reviewer)),
+		q(fmt.Sprintf(`UPDATE %%s.lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID)),
+	), "approval requires checklist item")
 	wantGuard(t, "unapplied decision via shadow lesson_revisions", asRole(
 		`CREATE TEMP TABLE lesson_revisions (id bigint, status text)`,
 		fmt.Sprintf(`INSERT INTO pg_temp.lesson_revisions VALUES (%d, 'approved')`, rev.ID),
-		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, rev.ID, reviewer)),
+		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, %s)`, rev.ID, reviewer, completeChecklistSQL)),
 	), "was not applied")
 	if e.state(own) != beforeOwn || e.state(rev) != beforeRev {
 		t.Fatal("shadowed decisions changed state")
@@ -282,7 +301,7 @@ func TestReviewGuardsIgnoreTemporaryShadowTables(t *testing.T) {
 
 	// The same role decides legitimately without a shadow.
 	if err := asRole(
-		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, rev.ID, reviewer)),
+		q(fmt.Sprintf(`INSERT INTO %%s.review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, %s)`, rev.ID, reviewer, completeChecklistSQL)),
 		q(fmt.Sprintf(`UPDATE %%s.lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID)),
 	); err != nil {
 		t.Fatalf("legitimate decision as the role: %v", err)

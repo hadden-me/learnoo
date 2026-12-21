@@ -167,7 +167,16 @@ type Revision struct {
 	Decision *Decision
 }
 
-// Decision is a recorded review decision (migrations/0006).
+// ReviewChecklist is the versioned structured checklist recorded with a
+// review decision (migrations/0018). Nil on legacy decisions recorded before
+// the checklist migration.
+type ReviewChecklist struct {
+	Version int
+	// Items maps checklist item codes to "confirmed" or "failed".
+	Items map[string]string
+}
+
+// Decision is a recorded review decision (migrations/0006, 0018).
 type Decision struct {
 	// Action is "approve" or "request_changes".
 	Action     string
@@ -175,6 +184,9 @@ type Decision struct {
 	// Comment is empty for an approval without comment.
 	Comment   string
 	DecidedAt time.Time
+	// Checklist is the versioned checklist recorded with the decision,
+	// or nil on decisions recorded before migrations/0018.
+	Checklist *ReviewChecklist
 }
 
 // ApprovedBy returns the approving reviewer, if the revision was approved.
@@ -700,17 +712,22 @@ func loadRevision(ctx context.Context, tx pgx.Tx, id int64) (Revision, error) {
 	var action, comment *string
 	var reviewer *int64
 	var decided *time.Time
+	var checklistVersion *int
+	var checklistAnswers []byte
 	err := tx.QueryRow(ctx, `
 		SELECT r.id, r.lesson_id, r.revision_number, r.status, r.author_id, r.base_revision_id, r.title,
 		       r.objectives, r.prerequisites, r.content, r.schema_version, r.language, r.subject_id,
 		       r.chapter_id, r.version, r.created_at, r.updated_at, r.submitted_at,
 		       ARRAY(SELECT media_asset_id FROM revision_media WHERE revision_id = r.id ORDER BY 1),
-		       d.action, d.reviewer_id, d.comment, d.decided_at
+		       d.action, d.reviewer_id, d.comment, d.decided_at,
+		       (to_jsonb(d)->>'checklist_version')::integer,
+		       CASE WHEN to_jsonb(d)->>'checklist_version' IS NOT NULL THEN to_jsonb(d)->'checklist_answers' END
 		  FROM lesson_revisions r LEFT JOIN review_decisions d ON d.revision_id = r.id
 		 WHERE r.id = $1`, id).Scan(&r.ID, &r.LessonID, &r.Number, &status,
 		&r.AuthorID, &r.BaseRevisionID, &r.Title, &r.Objectives, &r.Prerequisites, &r.Content,
 		&r.SchemaVersion, &r.Language, &r.SubjectID, &r.ChapterID, &r.Version, &r.CreatedAt,
-		&r.UpdatedAt, &r.SubmittedAt, &r.MediaIDs, &action, &reviewer, &comment, &decided)
+		&r.UpdatedAt, &r.SubmittedAt, &r.MediaIDs, &action, &reviewer, &comment, &decided,
+		&checklistVersion, &checklistAnswers)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
 	}
@@ -722,6 +739,15 @@ func loadRevision(ctx context.Context, tx pgx.Tx, id int64) (Revision, error) {
 		r.Decision = &Decision{Action: *action, ReviewerID: *reviewer, DecidedAt: *decided}
 		if comment != nil {
 			r.Decision.Comment = *comment
+		}
+		if checklistVersion != nil {
+			items := map[string]string{}
+			if len(checklistAnswers) > 0 {
+				if err := json.Unmarshal(checklistAnswers, &items); err != nil {
+					return Revision{}, fmt.Errorf("decode review checklist answers: %w", err)
+				}
+			}
+			r.Decision.Checklist = &ReviewChecklist{Version: *checklistVersion, Items: items}
 		}
 	}
 	return r, nil

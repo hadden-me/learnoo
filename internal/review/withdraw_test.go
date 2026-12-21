@@ -58,7 +58,7 @@ func newWithdrawEnv(t *testing.T) withdrawEnv {
 
 func (w withdrawEnv) approved(r lessons.Revision) lessons.Revision {
 	w.t.Helper()
-	got, err := w.review.Approve(w.ctx, w.reviewer, r.ID, "")
+	got, err := w.review.Approve(w.ctx, w.reviewer, r.ID, "", review.CompleteChecklist())
 	if err != nil {
 		w.t.Fatal(err)
 	}

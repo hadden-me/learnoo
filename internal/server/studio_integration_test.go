@@ -13,6 +13,7 @@ import (
 	"github.com/hadden-me/learnoo/internal/lessons"
 	"github.com/hadden-me/learnoo/internal/permissions"
 	"github.com/hadden-me/learnoo/internal/rendering"
+	"github.com/hadden-me/learnoo/internal/review"
 )
 
 // Studio integration endpoints (issue #65). Simulated users, subjects,
@@ -210,7 +211,7 @@ func TestOwnedLessonsListOnlyTheCallersLessons(t *testing.T) {
 	if rev, err = f.ls.Submit(ctx, f.author.id, rev.ID, rev.Version); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.rs.RequestChanges(ctx, f.reviewer.id, rev.ID, "TEST commentaire de relecture"); err != nil {
+	if _, err = f.rs.RequestChanges(ctx, f.reviewer.id, rev.ID, "TEST commentaire de relecture", nil); err != nil {
 		t.Fatal(err)
 	}
 	// 3: a lesson whose only draft was discarded.
@@ -312,7 +313,7 @@ func TestOwnedLessonsListOnlyTheCallersLessons(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantFeedback("successor submitted", nil, "in_review")
-	if _, err = f.rs.RequestChanges(ctx, f.reviewer.id, successor.ID, "TEST deuxième commentaire"); err != nil {
+	if _, err = f.rs.RequestChanges(ctx, f.reviewer.id, successor.ID, "TEST deuxième commentaire", nil); err != nil {
 		t.Fatal(err)
 	}
 	wantFeedback("second change request", &successor.ID, "changes_requested")
@@ -324,7 +325,7 @@ func TestOwnedLessonsListOnlyTheCallersLessons(t *testing.T) {
 	if third, err = f.ls.Submit(ctx, f.author.id, third.ID, third.Version); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.rs.Approve(ctx, f.reviewer.id, third.ID, ""); err != nil {
+	if _, err = f.rs.Approve(ctx, f.reviewer.id, third.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	wantFeedback("approved", nil, "approved")

@@ -149,7 +149,7 @@ func (e *env) published(l lesson, subject int64, title string) lesson {
 	if rev, err = e.lessons.Submit(e.ctx, e.author, rev.ID, rev.Version); err != nil {
 		e.t.Fatal(err)
 	}
-	if _, err = e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err = e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		e.t.Fatal(err)
 	}
 	if _, err = e.review.Publish(e.ctx, e.publisher, rev.ID); err != nil {
@@ -610,7 +610,7 @@ func TestReportRacingPublication(t *testing.T) {
 		if draft, err = e.lessons.Submit(e.ctx, e.author, draft.ID, draft.Version); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = e.review.Approve(e.ctx, e.reviewer, draft.ID, ""); err != nil {
+		if _, err = e.review.Approve(e.ctx, e.reviewer, draft.ID, "", review.CompleteChecklist()); err != nil {
 			t.Fatal(err)
 		}
 		start := make(chan struct{})

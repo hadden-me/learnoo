@@ -545,7 +545,7 @@ func TestStudioApprovedUnpublishedBlocksDrafts(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec(fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, rev.ID, reviewer.id),
+	exec(fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, '{"mathematical_accuracy":"confirmed","curriculum_alignment":"confirmed","language_clarity":"confirmed","exercises_and_solutions":"confirmed","media_rights":"confirmed"}'::jsonb)`, rev.ID, reviewer.id),
 		fmt.Sprintf(`UPDATE lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID))
 	draftPath := fmt.Sprintf("/api/lessons/%d/drafts", rev.LessonID)
 	wantStatus(t, "draft while approved and unpublished", f.api(f.author, http.MethodPost, draftPath,

@@ -95,10 +95,21 @@ function lessonDoc(title, body) {
   };
 }
 
+const completeChecklist = {
+  version: 1,
+  items: {
+    mathematical_accuracy: 'confirmed',
+    curriculum_alignment: 'confirmed',
+    language_clarity: 'confirmed',
+    exercises_and_solutions: 'confirmed',
+    media_rights: 'confirmed',
+  },
+};
+
 /** Lesson workflow through the API: the teacher writes and submits, the reviewer approves, the publisher publishes. */
 async function publishLessonRevision(t, rv, pu, created) {
   const sub = await t.call('POST', `/api/revisions/${created.id}/submit`, { expectedVersion: created.version });
-  await rv.call('POST', `/api/review/revisions/${sub.id}/approve`, {});
+  await rv.call('POST', `/api/review/revisions/${sub.id}/approve`, { checklist: completeChecklist });
   await pu.call('POST', `/api/revisions/${sub.id}/publish`, {});
   return sub;
 }

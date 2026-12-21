@@ -104,18 +104,21 @@ func normalizeComment(c string) (string, error) {
 	return c, nil
 }
 
-// Approve approves the in-review revision as actor, with an optional comment.
-func (s *Store) Approve(ctx context.Context, actor, revisionID int64, comment string) (lessons.Revision, error) {
-	return s.decide(ctx, actor, revisionID, ActionApprove, comment)
+// Approve approves the in-review revision as actor, with an optional comment
+// and the required confirmed review checklist.
+func (s *Store) Approve(ctx context.Context, actor, revisionID int64, comment string, checklist *Checklist) (lessons.Revision, error) {
+	return s.decide(ctx, actor, revisionID, ActionApprove, comment, checklist)
 }
 
-// RequestChanges sends the in-review revision back with a required comment.
-// The author then starts a successor draft; the revision stays as history.
-func (s *Store) RequestChanges(ctx context.Context, actor, revisionID int64, comment string) (lessons.Revision, error) {
-	return s.decide(ctx, actor, revisionID, ActionRequestChanges, comment)
+// RequestChanges sends the in-review revision back with a required comment
+// and an optional checklist recording failed/confirmed items (nil records an
+// empty active-version checklist). The author then starts a successor draft;
+// the revision stays as history.
+func (s *Store) RequestChanges(ctx context.Context, actor, revisionID int64, comment string, checklist *Checklist) (lessons.Revision, error) {
+	return s.decide(ctx, actor, revisionID, ActionRequestChanges, comment, checklist)
 }
 
-func (s *Store) decide(ctx context.Context, actor, revisionID int64, action, comment string) (lessons.Revision, error) {
+func (s *Store) decide(ctx context.Context, actor, revisionID int64, action, comment string, checklist *Checklist) (lessons.Revision, error) {
 	comment, err := normalizeComment(comment)
 	if err != nil {
 		return lessons.Revision{}, err
@@ -166,12 +169,16 @@ func (s *Store) decide(ctx context.Context, actor, revisionID int64, action, com
 		if status != lessons.StatusInReview {
 			return ErrNotInReview
 		}
+		checklistVersion, checklistJSON, err := ValidateChecklist(action, checklist)
+		if err != nil {
+			return err
+		}
 		var c *string
 		if comment != "" {
 			c = &comment
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, comment)
-			VALUES ($1, $2, $3, $4)`, revisionID, actor, action, c); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO review_decisions (revision_id, reviewer_id, action, comment, checklist_version, checklist_answers)
+			VALUES ($1, $2, $3, $4, $5, $6)`, revisionID, actor, action, c, checklistVersion, checklistJSON); err != nil {
 			return mapErr(err)
 		}
 		next := lessons.StatusApproved

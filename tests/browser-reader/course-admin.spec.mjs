@@ -44,7 +44,18 @@ test('the owner requests archival; an administrator archives, unarchives, restor
   const lessonTitle = `TEST Leçon du cycle de vie ${run}`;
   const lesson = await ow.call('POST', '/api/lessons', { subjectId: f.subject.id, language: 'fr', content: doc(lessonTitle) });
   const lessonSub = await ow.call('POST', `/api/revisions/${lesson.id}/submit`, { expectedVersion: lesson.version });
-  await rv.call('POST', `/api/review/revisions/${lessonSub.id}/approve`, {});
+  await rv.call('POST', `/api/review/revisions/${lessonSub.id}/approve`, {
+    checklist: {
+      version: 1,
+      items: {
+        mathematical_accuracy: 'confirmed',
+        curriculum_alignment: 'confirmed',
+        language_clarity: 'confirmed',
+        exercises_and_solutions: 'confirmed',
+        media_rights: 'confirmed',
+      },
+    },
+  });
   await pu.call('POST', `/api/revisions/${lessonSub.id}/publish`, {});
   const title = `TEST Cours à archiver ${run}`;
   const { course, revision } = await ow.call('POST', '/api/courses', { subjectId: f.subject.id, language: 'fr' });

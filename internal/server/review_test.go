@@ -59,8 +59,25 @@ type reviewedBody struct {
 		ReviewerID int64   `json:"reviewerId"`
 		Comment    *string `json:"comment"`
 		DecidedAt  string  `json:"decidedAt"`
+		Checklist  *struct {
+			Version int               `json:"version"`
+			Items   map[string]string `json:"items"`
+		} `json:"checklist"`
 	} `json:"review"`
 	ApprovedBy *int64 `json:"approvedBy"`
+}
+
+func completeChecklistBody() map[string]any {
+	return map[string]any{
+		"version": 1,
+		"items": map[string]string{
+			"mathematical_accuracy":   "confirmed",
+			"curriculum_alignment":    "confirmed",
+			"language_clarity":        "confirmed",
+			"exercises_and_solutions": "confirmed",
+			"media_rights":            "confirmed",
+		},
+	}
 }
 
 func decodeReviewed(t *testing.T, w *httptest.ResponseRecorder) reviewedBody {
@@ -97,7 +114,7 @@ func reviewEndpoints(revID, mediaID int64) []struct {
 	}{
 		{http.MethodGet, "/api/review/queue", nil},
 		{http.MethodGet, reviewPath(revID), nil},
-		{http.MethodPost, reviewPath(revID) + "/approve", map[string]any{"comment": "Fine."}},
+		{http.MethodPost, reviewPath(revID) + "/approve", map[string]any{"comment": "Fine.", "checklist": completeChecklistBody()}},
 		{http.MethodPost, reviewPath(revID) + "/request-changes", map[string]any{"comment": "Simulated comment."}},
 		{http.MethodGet, fmt.Sprintf("/api/review/media/%d", mediaID), nil},
 		{http.MethodPost, publishPath(revID), map[string]any{}},
@@ -201,7 +218,7 @@ func TestReviewRoutesRequirePermissions(t *testing.T) {
 	}
 	// Disabled accounts lose their session; the in-transaction recheck
 	// covers a disablement racing a request (internal/review tests).
-	wantStatus(t, "disabled reviewer", f.api(other, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{}),
+	wantStatus(t, "disabled reviewer", f.api(other, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}),
 		http.StatusUnauthorized, "unauthenticated")
 	if after := f.reviewState(); after != before {
 		t.Fatalf("revoked or disabled reviewers changed state:\n%s\n%s", before, after)
@@ -295,18 +312,18 @@ func TestReviewCycleThroughPublication(t *testing.T) {
 	}
 	wantStatus(t, "decided revision leaves review", f.api(f.reviewer, http.MethodGet, reviewPath(rev.ID), nil), http.StatusNotFound, "not_found")
 	wantStatus(t, "media of decided revision", f.api(f.reviewer, http.MethodGet, fmt.Sprintf("/api/review/media/%d", img), nil), http.StatusNotFound, "not_found")
-	wantStatus(t, "approve after decision", f.api(f.reviewer, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{}),
+	wantStatus(t, "approve after decision", f.api(f.reviewer, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}),
 		http.StatusConflict, "not_in_review")
 
 	// The author corrects in a successor; it is approved.
 	w = f.api(f.author, http.MethodPost, fmt.Sprintf("/api/lessons/%d/drafts", rev.LessonID), map[string]any{"content": testDoc("Version corrigée", "fr")})
 	wantStatus(t, "successor", w, http.StatusCreated, "")
 	next := f.submitRev(f.author, decodeRevision(t, w))
-	w = f.api(f.reviewer, http.MethodPost, reviewPath(next.ID)+"/approve", map[string]any{})
+	w = f.api(f.reviewer, http.MethodPost, reviewPath(next.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()})
 	wantStatus(t, "approve", w, http.StatusOK, "")
 	got = decodeReviewed(t, w)
 	if got.Status != "approved" || got.ApprovedBy == nil || *got.ApprovedBy != f.reviewer.id || got.AuthorID != f.author.id ||
-		got.Review == nil || got.Review.Comment != nil {
+		got.Review == nil || got.Review.Comment != nil || got.Review.Checklist == nil || got.Review.Checklist.Version != 1 || len(got.Review.Checklist.Items) != 5 {
 		t.Fatalf("approved: %s", w.Body)
 	}
 	mine = decodeReviewed(t, f.api(f.author, http.MethodGet, revPath(next.ID), nil))
@@ -348,7 +365,7 @@ func TestReviewSelfApprovalIsForbidden(t *testing.T) {
 	admin := f.newUser("admin-one", f.subject, permissions.Administrator, permissions.Publisher, permissions.Author, permissions.Reviewer)
 	rev := f.submittedLesson(admin, "Admin's own lesson")
 	before := f.reviewState()
-	wantStatus(t, "self-approval", f.api(admin, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{}), http.StatusForbidden, "self_review")
+	wantStatus(t, "self-approval", f.api(admin, http.MethodPost, reviewPath(rev.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}), http.StatusForbidden, "self_review")
 	wantStatus(t, "self change request", f.api(admin, http.MethodPost, reviewPath(rev.ID)+"/request-changes",
 		map[string]any{"comment": "Simulated comment."}), http.StatusForbidden, "self_review")
 	wantStatus(t, "publish own unapproved", f.api(admin, http.MethodPost, publishPath(rev.ID), map[string]any{}), http.StatusConflict, "not_approved")
@@ -366,12 +383,12 @@ func TestReviewSelfApprovalIsForbidden(t *testing.T) {
 func TestReviewPublishStaleBaseConflicts(t *testing.T) {
 	f := newReview(t)
 	first := f.submittedLesson(f.author, "First edition")
-	wantStatus(t, "approve first", f.api(f.reviewer, http.MethodPost, reviewPath(first.ID)+"/approve", map[string]any{}), http.StatusOK, "")
+	wantStatus(t, "approve first", f.api(f.reviewer, http.MethodPost, reviewPath(first.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}), http.StatusOK, "")
 	wantStatus(t, "publish first", f.api(f.publisher, http.MethodPost, publishPath(first.ID), map[string]any{}), http.StatusOK, "")
 	w := f.api(f.author, http.MethodPost, fmt.Sprintf("/api/lessons/%d/drafts", first.LessonID), map[string]any{"content": testDoc("Second edition", "fr")})
 	wantStatus(t, "second draft", w, http.StatusCreated, "")
 	second := f.submitRev(f.author, decodeRevision(t, w))
-	wantStatus(t, "approve second", f.api(f.reviewer, http.MethodPost, reviewPath(second.ID)+"/approve", map[string]any{}), http.StatusOK, "")
+	wantStatus(t, "approve second", f.api(f.reviewer, http.MethodPost, reviewPath(second.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()}), http.StatusOK, "")
 	// Unpublication simulated with direct SQL, with the audit row the
 	// database requires since LRN-009.
 	admin := f.newUser("admin-one", f.subject, permissions.Administrator)
@@ -444,5 +461,126 @@ func TestReviewStrictJSONAndQuery(t *testing.T) {
 		t.Fatalf("rejected bodies changed state:\n%s\n%s", before, after)
 	}
 	// Whitespace around the object is fine.
-	wantStatus(t, "padded", f.api(f.reviewer, http.MethodPost, approve, []byte(" {\"comment\":\"ok\"}\n")), http.StatusOK, "")
+	wantStatus(t, "padded", f.api(f.reviewer, http.MethodPost, approve,
+		[]byte(" {\"comment\":\"ok\",\"checklist\":{\"version\":1,\"items\":{\"mathematical_accuracy\":\"confirmed\",\"curriculum_alignment\":\"confirmed\",\"language_clarity\":\"confirmed\",\"exercises_and_solutions\":\"confirmed\",\"media_rights\":\"confirmed\"}}}\n")),
+		http.StatusOK, "")
+}
+
+func TestReviewChecklistHTTPContract(t *testing.T) {
+	f := newReview(t)
+	rev := f.submittedLesson(f.author, "Checklist HTTP lesson")
+	approve := reviewPath(rev.ID) + "/approve"
+	reqChanges := reviewPath(rev.ID) + "/request-changes"
+	before := f.reviewState()
+
+	// Strict JSON errors inside checklist return 400 invalid_request without Go type names.
+	for name, body := range map[string]string{
+		"null checklist":          `{"checklist":null}`,
+		"array checklist":         `{"checklist":[]}`,
+		"missing version":         `{"checklist":{"items":{}}}`,
+		"missing items":           `{"checklist":{"version":1}}`,
+		"float version":           `{"checklist":{"version":1.0,"items":{}}}`,
+		"string version":          `{"checklist":{"version":"1","items":{}}}`,
+		"null items":              `{"checklist":{"version":1,"items":null}}`,
+		"null item value":         `{"checklist":{"version":1,"items":{"mathematical_accuracy":null}}}`,
+		"bool item value":         `{"checklist":{"version":1,"items":{"mathematical_accuracy":true}}}`,
+		"unknown checklist field": `{"checklist":{"version":1,"items":{},"extra":1}}`,
+		"duplicate checklist key": `{"checklist":{"version":1,"version":1,"items":{}}}`,
+		"duplicate item key":      `{"checklist":{"version":1,"items":{"mathematical_accuracy":"confirmed","mathematical_accuracy":"failed"}}}`,
+	} {
+		w := f.api(f.reviewer, http.MethodPost, approve, []byte(body))
+		wantStatus(t, "approve "+name, w, http.StatusBadRequest, "invalid_request")
+		if strings.Contains(w.Body.String(), "struct") || strings.Contains(w.Body.String(), "map[") {
+			t.Errorf("error leaks Go type: %s", w.Body)
+		}
+	}
+
+	// Approval without complete confirmation is rejected with 422 checklist_incomplete.
+	for name, body := range map[string]any{
+		"missing checklist": map[string]any{},
+		"empty items":       map[string]any{"checklist": map[string]any{"version": 1, "items": map[string]string{}}},
+		"missing one item": map[string]any{"checklist": map[string]any{"version": 1, "items": map[string]string{
+			"mathematical_accuracy":   "confirmed",
+			"curriculum_alignment":    "confirmed",
+			"language_clarity":        "confirmed",
+			"exercises_and_solutions": "confirmed",
+		}}},
+		"one failed item": map[string]any{"checklist": map[string]any{"version": 1, "items": map[string]string{
+			"mathematical_accuracy":   "confirmed",
+			"curriculum_alignment":    "confirmed",
+			"language_clarity":        "confirmed",
+			"exercises_and_solutions": "failed",
+			"media_rights":            "confirmed",
+		}}},
+	} {
+		wantStatus(t, "approve "+name, f.api(f.reviewer, http.MethodPost, approve, body), http.StatusUnprocessableEntity, "checklist_incomplete")
+	}
+
+	// Unsupported version, unknown item or invalid answer value -> 422 invalid_checklist.
+	for name, cl := range map[string]map[string]any{
+		"version 0":      {"version": 0, "items": map[string]string{}},
+		"version 2":      {"version": 2, "items": map[string]string{}},
+		"unknown item":   {"version": 1, "items": map[string]string{"made_up": "confirmed"}},
+		"invalid status": {"version": 1, "items": map[string]string{"mathematical_accuracy": "maybe"}},
+	} {
+		wantStatus(t, "approve "+name, f.api(f.reviewer, http.MethodPost, approve, map[string]any{"checklist": cl}), http.StatusUnprocessableEntity, "invalid_checklist")
+		wantStatus(t, "request-changes "+name, f.api(f.reviewer, http.MethodPost, reqChanges, map[string]any{"comment": "Fix.", "checklist": cl}), http.StatusUnprocessableEntity, "invalid_checklist")
+	}
+	if after := f.reviewState(); after != before {
+		t.Fatalf("rejected checklist requests changed state:\n%s\n%s", before, after)
+	}
+
+	// Request changes records failed items alongside the required comment and version.
+	w := f.api(f.reviewer, http.MethodPost, reqChanges, map[string]any{
+		"comment": "Vérifier le calcul et le corrigé.",
+		"checklist": map[string]any{
+			"version": 1,
+			"items": map[string]string{
+				"mathematical_accuracy":   "failed",
+				"curriculum_alignment":    "confirmed",
+				"exercises_and_solutions": "failed",
+			},
+		},
+	})
+	wantStatus(t, "request changes with checklist", w, http.StatusOK, "")
+	got := decodeReviewed(t, w)
+	if got.Review == nil || got.Review.Checklist == nil || got.Review.Checklist.Version != 1 ||
+		got.Review.Checklist.Items["mathematical_accuracy"] != "failed" ||
+		got.Review.Checklist.Items["curriculum_alignment"] != "confirmed" ||
+		got.Review.Checklist.Items["exercises_and_solutions"] != "failed" ||
+		len(got.Review.Checklist.Items) != 3 {
+		t.Fatalf("recorded request-changes checklist: %s", w.Body)
+	}
+	// Author sees the recorded failed items via GET /api/revisions/{id}.
+	mine := decodeReviewed(t, f.api(f.author, http.MethodGet, revPath(rev.ID), nil))
+	if mine.Review == nil || mine.Review.Checklist == nil || mine.Review.Checklist.Version != 1 ||
+		mine.Review.Checklist.Items["mathematical_accuracy"] != "failed" {
+		t.Fatalf("author did not see recorded checklist: %+v", mine.Review)
+	}
+
+	// Successor draft approved with full checklist and published; student reader never displays checklist answers.
+	w = f.api(f.author, http.MethodPost, fmt.Sprintf("/api/lessons/%d/drafts", rev.LessonID), map[string]any{"content": testDoc("Checklist HTTP v2", "fr")})
+	wantStatus(t, "successor", w, http.StatusCreated, "")
+	next := f.submitRev(f.author, decodeRevision(t, w))
+	w = f.api(f.reviewer, http.MethodPost, reviewPath(next.ID)+"/approve", map[string]any{"checklist": completeChecklistBody()})
+	wantStatus(t, "approve successor", w, http.StatusOK, "")
+	got = decodeReviewed(t, w)
+	if got.Review == nil || got.Review.Checklist == nil || got.Review.Checklist.Version != 1 || len(got.Review.Checklist.Items) != 5 {
+		t.Fatalf("recorded approval checklist: %s", w.Body)
+	}
+	wantStatus(t, "publish successor", f.api(f.publisher, http.MethodPost, publishPath(next.ID), map[string]any{}), http.StatusOK, "")
+	var publicID string
+	if err := f.db.QueryRow(context.Background(), `SELECT public_id::text FROM lessons WHERE id = $1`, rev.LessonID).Scan(&publicID); err != nil {
+		t.Fatal(err)
+	}
+	student := f.newUser("checklist-student", 0)
+	page := f.api(student, http.MethodGet, "/learn/lessons/"+publicID, nil)
+	if page.Code != http.StatusOK {
+		t.Fatalf("student read: %d", page.Code)
+	}
+	for _, forbidden := range []string{"mathematical_accuracy", "curriculum_alignment", "media_rights", "checklist"} {
+		if strings.Contains(page.Body.String(), forbidden) {
+			t.Errorf("student reader page must not expose %q", forbidden)
+		}
+	}
 }

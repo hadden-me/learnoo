@@ -108,6 +108,11 @@ test('Studio loads from the application under its CSP without violations', async
   // Anonymous: sent to sign-in, then back to the Studio.
   await signIn(page, author);
   await expect(page).toHaveURL(/\/studio$/);
+  const session = (await page.context().cookies()).find((c) => c.name === '__Host-learnoo_session');
+  expect(session).toBeDefined();
+  expect(session.expires).toBeGreaterThan(Date.now() / 1000);
+  expect(session.secure).toBe(true);
+  expect(session.httpOnly).toBe(true);
   const csp = (await page.request.get('/studio')).headers()['content-security-policy'];
   expect(csp).toContain("style-src 'self';");
   await expect(page.getByRole('heading', { name: 'Mes leçons' })).toBeVisible();
@@ -702,6 +707,9 @@ test('an uploaded image placed in the text is previewed, reviewed, published to 
   const reviewImg = rev.page.getByTestId('review-preview').getByRole('img', { name: 'Rectangle gris de test' });
   await expect(reviewImg).toHaveAttribute('src', `/api/review/media/${mediaId}`);
   await expect.poll(() => reviewImg.evaluate((img) => img.naturalWidth)).toBe(48);
+  for (const radio of await rev.page.locator('.review-checklist input[value="confirmed"]').all()) {
+    await radio.check();
+  }
   await rev.page.getByRole('button', { name: 'Approuver…' }).click();
   await rev.page.getByRole('dialog').getByRole('button', { name: 'Approuver', exact: true }).click();
   await expect(rev.page.getByText('Révision approuvée : « TEST Image intégrée »')).toBeVisible();

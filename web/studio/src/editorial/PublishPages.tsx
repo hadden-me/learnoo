@@ -12,6 +12,7 @@ import { LANGUAGE_LABELS, formatDateTime } from '../labels';
 import { Dialog } from '../ui/Dialog';
 import { Link } from '../ui/Link';
 import { CanonicalPreview, ErrorPage, LoadingPage, dirOf, useEditorial, useLoad } from './common';
+import { RecordedChecklist } from './checklist';
 import { CoursePublishQueue } from './CourseReviewPages';
 import { t, tn } from '../i18n';
 
@@ -143,6 +144,11 @@ export function PublishRevisionPage({ revisionId }: { revisionId: number }) {
         <section className="feedback" aria-label={t('review.reviewerComment')}>
           <p>{t('review.reviewerCommentLabel')}</p>
           <blockquote dir="auto">{revision.review.comment}</blockquote>
+        </section>
+      )}
+      {revision.review?.checklist && (
+        <section className="panel" aria-label={t('review.checklist.recordedHeading', { version: revision.review.checklist.version })}>
+          <RecordedChecklist checklist={revision.review.checklist} />
         </section>
       )}
       {published ? (

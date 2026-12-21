@@ -84,6 +84,8 @@ func TestWriteReviewErrorCodes(t *testing.T) {
 		"not in review":            {review.ErrNotInReview, http.StatusConflict, "not_in_review"},
 		"comment required":         {review.ErrCommentRequired, http.StatusUnprocessableEntity, "comment_required"},
 		"invalid comment":          {review.ErrInvalidComment, http.StatusUnprocessableEntity, "invalid_comment"},
+		"checklist incomplete":     {review.ErrChecklistIncomplete, http.StatusUnprocessableEntity, "checklist_incomplete"},
+		"invalid checklist":        {review.ErrInvalidChecklist, http.StatusUnprocessableEntity, "invalid_checklist"},
 		"guard":                    {review.ErrRejected, http.StatusConflict, "immutable"},
 		"other database error":     {wrapped("23514"), http.StatusInternalServerError, "internal"},
 	} {

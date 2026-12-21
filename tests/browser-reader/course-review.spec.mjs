@@ -38,11 +38,22 @@ async function signedIn(browser, baseURL, user, path = '/studio') {
   return { context, page, problems };
 }
 
+const completeChecklist = {
+  version: 1,
+  items: {
+    mathematical_accuracy: 'confirmed',
+    curriculum_alignment: 'confirmed',
+    language_clarity: 'confirmed',
+    exercises_and_solutions: 'confirmed',
+    media_rights: 'confirmed',
+  },
+};
+
 /** A lesson written by `by`, approved by `reviewer` and published, through the API. */
 async function publishedLesson(by, reviewer, pub, subjectId, title) {
   const rev = await by.call('POST', '/api/lessons', { subjectId, language: 'fr', content: doc(title) });
   const sub = await by.call('POST', `/api/revisions/${rev.id}/submit`, { expectedVersion: rev.version });
-  await reviewer.call('POST', `/api/review/revisions/${sub.id}/approve`, {});
+  await reviewer.call('POST', `/api/review/revisions/${sub.id}/approve`, { checklist: completeChecklist });
   await pub.call('POST', `/api/revisions/${sub.id}/publish`, {});
   return { lessonId: rev.lessonId, revisionId: rev.id, title };
 }
@@ -53,7 +64,7 @@ async function newerRevision(by, reviewer, pub, lesson, extra) {
   content.blocks.push({ type: 'paragraph', children: [{ type: 'text', text: extra }] });
   const rev = await by.call('POST', `/api/lessons/${lesson.lessonId}/drafts`, { content, prerequisites: '', chapterId: null, mediaIds: [] });
   const sub = await by.call('POST', `/api/revisions/${rev.id}/submit`, { expectedVersion: rev.version });
-  await reviewer.call('POST', `/api/review/revisions/${sub.id}/approve`, {});
+  await reviewer.call('POST', `/api/review/revisions/${sub.id}/approve`, { checklist: completeChecklist });
   await pub.call('POST', `/api/revisions/${sub.id}/publish`, {});
   return rev;
 }

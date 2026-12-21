@@ -17,6 +17,7 @@ import { LANGUAGE_LABELS, formatDateTime, formatTime } from '../labels';
 import { disableVideos, loadKatex, typeset } from '../preview';
 import { findLessonRecovery, findRecovery, newInstance, recoveryKey, removeRecovery, snapshot, writeRecovery, type NewLessonParams, type RecoveryData, type RecoveryEntry, type RecoveryTarget } from '../recovery';
 import { RecoveryList } from '../ui/RecoveryList';
+import { RecordedChecklist } from '../editorial/checklist';
 import { addNavigationGuard } from '../router';
 import { lessonExtensions } from '../schema/extensions';
 import { prepareSource } from '../schema/importer';
@@ -836,6 +837,7 @@ export function Feedback({ revision }: { revision: Revision }) {
         {t('lessons.feedback.meta', { number: revision.number, date: formatDateTime(revision.review.decidedAt) })}
       </p>
       <blockquote dir="auto">{revision.review.comment}</blockquote>
+      {revision.review.checklist && <RecordedChecklist checklist={revision.review.checklist} compact />}
     </section>
   );
 }

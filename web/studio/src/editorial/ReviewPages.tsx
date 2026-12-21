@@ -20,6 +20,18 @@ import { Dialog } from '../ui/Dialog';
 import { Link } from '../ui/Link';
 import { CatalogueName, catalogueLabel, entryLabel, type CatalogueLabel } from '../catalogue';
 import { t, tn } from '../i18n';
+import {
+  ACTIVE_CHECKLIST_VERSION,
+  CHECKLIST_V1_ITEMS,
+  buildChecklistPayload,
+  checklistItemLabel,
+  emptyChecklistState,
+  failedChecklistItems,
+  unconfirmedChecklistItems,
+  type ChecklistChoice,
+  type ChecklistItemCode,
+  type ChecklistState,
+} from './checklist';
 import { CanonicalPreview, ErrorPage, LoadingPage, NoteField, Quote, SubjectName, dirOf, subjectLabel, useEditorial, useLoad, useSubjects } from './common';
 
 /** Queue items grouped by subject, in catalogue order (display order, then code); subjects missing from the catalogue last, by ID. */
@@ -342,20 +354,44 @@ export function ReviewRevisionPage({ revisionId }: { revisionId: number }) {
 
 function DecisionForm({ revision }: { revision: Revision }) {
   const ed = useEditorial();
+  const [checklist, setChecklist] = useState<ChecklistState>(emptyChecklistState);
+  const [checklistError, setChecklistError] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [asking, setAsking] = useState<Decision | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const checklistRefs = useRef<Partial<Record<ChecklistItemCode, HTMLInputElement | null>>>({});
+
+  const setItem = (code: ChecklistItemCode, choice: ChecklistChoice) => {
+    setChecklist((prev) => {
+      const next = { ...prev, [code]: choice };
+      if (checklistError && unconfirmedChecklistItems(next).length === 0) setChecklistError(null);
+      return next;
+    });
+  };
 
   const ask = (decision: Decision) => {
     setError(null);
-    if (decision === 'request_changes' && !comment.trim()) {
+    if (decision === 'approve') {
+      const missing = unconfirmedChecklistItems(checklist);
+      if (missing.length > 0) {
+        setChecklistError(tn('review.checklist.incomplete', missing.length));
+        checklistRefs.current[missing[0]]?.focus();
+        return;
+      }
+      setChecklistError(null);
+      setFieldError(null);
+      setAsking(decision);
+      return;
+    }
+    if (!comment.trim()) {
       setFieldError(t('review.decision.commentRequired'));
       field.current?.focus();
       return;
     }
+    setChecklistError(null);
     setFieldError(null);
     setAsking(decision);
   };
@@ -363,8 +399,9 @@ function DecisionForm({ revision }: { revision: Revision }) {
   const decide = async (decision: Decision) => {
     setBusy(true);
     try {
-      if (decision === 'approve') await ed.approve(revision.id, comment);
-      else await ed.requestChanges(revision.id, comment);
+      const payload = buildChecklistPayload(checklist);
+      if (decision === 'approve') await ed.approve(revision.id, comment, payload);
+      else await ed.requestChanges(revision.id, comment, payload);
       setFlash(
         decision === 'approve'
           ? t('review.decision.approved', { title: revision.title })
@@ -375,14 +412,50 @@ function DecisionForm({ revision }: { revision: Revision }) {
       setAsking(null);
       setError(describeEditorialError(e));
       if (isApiError(e, 'comment_required') || isApiError(e, 'invalid_comment')) field.current?.focus();
+      if (isApiError(e, 'checklist_incomplete') || isApiError(e, 'invalid_checklist')) {
+        const missing = unconfirmedChecklistItems(checklist);
+        checklistRefs.current[missing[0] ?? CHECKLIST_V1_ITEMS[0]]?.focus();
+      }
     } finally {
       setBusy(false);
     }
   };
 
+  const failed = failedChecklistItems(checklist);
+
   return (
     <section className="status-card decision" aria-labelledby="decision-heading">
       <h2 id="decision-heading">{t('review.decision.heading')}</h2>
+      <fieldset className="review-checklist" aria-describedby={checklistError ? 'review-checklist-error' : undefined}>
+        <legend>{t('review.checklist.heading', { version: ACTIVE_CHECKLIST_VERSION })}</legend>
+        <p className="hint">{t('review.checklist.hint')}</p>
+        {CHECKLIST_V1_ITEMS.map((code) => (
+          <fieldset key={code} className="checklist-item">
+            <legend>{checklistItemLabel(code)}</legend>
+            <div className="checklist-choices">
+              {(['unset', 'confirmed', 'failed'] as const).map((choice) => (
+                <label key={choice} className="checklist-choice">
+                  <input
+                    ref={choice === 'confirmed' ? (el) => { checklistRefs.current[code] = el; } : undefined}
+                    type="radio"
+                    name={`checklist-${code}`}
+                    value={choice}
+                    checked={checklist[code] === choice}
+                    disabled={busy}
+                    onChange={() => setItem(code, choice)}
+                  />
+                  <span>{t(`review.checklist.status.${choice}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        {checklistError && (
+          <p id="review-checklist-error" className="field-error" role="alert">
+            {checklistError}
+          </p>
+        )}
+      </fieldset>
       <NoteField
         id="review-comment"
         label={t('review.decision.commentLabel')}
@@ -428,6 +501,22 @@ function DecisionForm({ revision }: { revision: Revision }) {
           <p>
             {asking === 'approve' ? t('review.decision.approveText') : t('review.decision.requestText')}
           </p>
+          {asking === 'approve' ? (
+            <p className="hint">
+              {t('review.checklist.approveConfirm', { count: CHECKLIST_V1_ITEMS.length, version: ACTIVE_CHECKLIST_VERSION })}
+            </p>
+          ) : failed.length > 0 ? (
+            <>
+              <p>{t('review.checklist.requestFailedHeading', { version: ACTIVE_CHECKLIST_VERSION })}</p>
+              <ul className="checklist-summary">
+                {failed.map((code) => (
+                  <li key={code}>{checklistItemLabel(code)}</li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="hint">{t('review.checklist.requestNoFailed')}</p>
+          )}
           {comment.trim() ? (
             <>
               <p>{t('review.decision.comment')}</p>

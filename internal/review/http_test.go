@@ -53,9 +53,9 @@ func TestHTTPRevocationDuringRequest(t *testing.T) {
 		}
 		return session{cookie: w.Result().Cookies()[0], csrf: b.CSRFToken}
 	}
-	post := func(s session, path string) *httptest.ResponseRecorder {
+	post := func(s session, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
-		r := httptest.NewRequest(http.MethodPost, "http://learnoo.test"+path, strings.NewReader(`{}`))
+		r := httptest.NewRequest(http.MethodPost, "http://learnoo.test"+path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set(auth.CSRFHeader, s.csrf)
 		r.AddCookie(s.cookie)
@@ -79,7 +79,8 @@ func TestHTTPRevocationDuringRequest(t *testing.T) {
 			t.Error(err)
 		}
 	}, nil)
-	w := post(login("reviewer"), fmt.Sprintf("/api/review/revisions/%d/approve", rev.ID))
+	approveBody := `{"checklist":{"version":1,"items":{"mathematical_accuracy":"confirmed","curriculum_alignment":"confirmed","language_clarity":"confirmed","exercises_and_solutions":"confirmed","media_rights":"confirmed"}}}`
+	w := post(login("reviewer"), fmt.Sprintf("/api/review/revisions/%d/approve", rev.ID), approveBody)
 	restore()
 	if w.Code != http.StatusNotFound || code(w) != "not_found" {
 		t.Fatalf("approve during revocation: %d %s", w.Code, w.Body)
@@ -89,7 +90,7 @@ func TestHTTPRevocationDuringRequest(t *testing.T) {
 	}
 
 	other := e.reviewer("other", []int64{e.subject})
-	if _, err := e.review.Approve(e.ctx, other, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, other, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	before = e.state(rev)
@@ -98,7 +99,7 @@ func TestHTTPRevocationDuringRequest(t *testing.T) {
 			t.Error(err)
 		}
 	}, nil)
-	w = post(login("publisher"), fmt.Sprintf("/api/revisions/%d/publish", rev.ID))
+	w = post(login("publisher"), fmt.Sprintf("/api/revisions/%d/publish", rev.ID), `{}`)
 	restore()
 	if w.Code != http.StatusForbidden || code(w) != "forbidden" {
 		t.Fatalf("publish during revocation: %d %s", w.Code, w.Body)

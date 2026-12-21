@@ -242,13 +242,14 @@ func TestApproveRecordsReviewer(t *testing.T) {
 	reviewer := e.reviewer("reviewer", []int64{e.subject})
 	rev := e.submitted(e.author, e.subject, "Approved")
 
-	got, err := e.review.Approve(e.ctx, reviewer, rev.ID, "  Clear and correct.  ")
+	got, err := e.review.Approve(e.ctx, reviewer, rev.ID, "  Clear and correct.  ", review.CompleteChecklist())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.Status != lessons.StatusApproved || got.AuthorID != e.author || got.Decision == nil ||
 		got.Decision.Action != review.ActionApprove || got.Decision.ReviewerID != reviewer ||
-		got.Decision.Comment != "Clear and correct." || got.ApprovedBy() == nil || *got.ApprovedBy() != reviewer {
+		got.Decision.Comment != "Clear and correct." || got.ApprovedBy() == nil || *got.ApprovedBy() != reviewer ||
+		got.Decision.Checklist == nil || got.Decision.Checklist.Version != review.ActiveChecklistVersion || len(got.Decision.Checklist.Items) != 5 {
 		t.Fatalf("approved revision: %+v %+v", got, got.Decision)
 	}
 	// The snapshot is unchanged apart from status and updated_at.
@@ -257,12 +258,12 @@ func TestApproveRecordsReviewer(t *testing.T) {
 	}
 	// The author reads the decision too.
 	again, err := e.lessons.Revision(e.ctx, rev.ID)
-	if err != nil || again.Decision == nil || again.Decision.ReviewerID != reviewer {
+	if err != nil || again.Decision == nil || again.Decision.ReviewerID != reviewer || again.Decision.Checklist == nil || again.Decision.Checklist.Version != 1 {
 		t.Fatalf("stored decision: %+v %v", again, err)
 	}
 	// An approval without comment stores none.
 	other := e.submitted(e.author, e.subject, "No comment")
-	got, err = e.review.Approve(e.ctx, reviewer, other.ID, " ")
+	got, err = e.review.Approve(e.ctx, reviewer, other.ID, " ", review.CompleteChecklist())
 	if err != nil || got.Decision.Comment != "" {
 		t.Fatalf("approve without comment: %+v %v", got.Decision, err)
 	}
@@ -277,26 +278,27 @@ func TestRequestChangesThenSuccessor(t *testing.T) {
 	rev := e.submitted(e.author, e.subject, "First")
 
 	for _, c := range []string{"", "   \n\t"} {
-		_, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, c)
+		_, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, c, nil)
 		wantErr(t, fmt.Sprintf("comment %q", c), err, review.ErrCommentRequired)
 	}
-	_, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, strings.Repeat("é", review.MaxComment+1))
+	_, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, strings.Repeat("é", review.MaxComment+1), nil)
 	wantErr(t, "long comment", err, review.ErrInvalidComment)
-	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "bad\x00comment")
+	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "bad\x00comment", review.CompleteChecklist())
 	wantErr(t, "NUL in comment", err, review.ErrInvalidComment)
 	if n := e.count(`SELECT count(*) FROM review_decisions`); n != 0 {
 		t.Fatalf("rejected decisions stored: %d", n)
 	}
 
-	got, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, strings.Repeat("é", review.MaxComment))
+	got, err := e.review.RequestChanges(e.ctx, reviewer, rev.ID, strings.Repeat("é", review.MaxComment), review.FailedChecklist(review.ChecklistMathematicalAccuracy))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.Status != lessons.StatusChangesRequested || got.Decision == nil || got.Decision.Action != review.ActionRequestChanges ||
-		got.ApprovedBy() != nil {
+		got.ApprovedBy() != nil || got.Decision.Checklist == nil || got.Decision.Checklist.Version != 1 ||
+		got.Decision.Checklist.Items[review.ChecklistMathematicalAccuracy] != review.ChecklistFailed {
 		t.Fatalf("changes requested: %+v", got)
 	}
-	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "")
+	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist())
 	wantErr(t, "approve after changes requested", err, review.ErrNotInReview)
 
 	// The author corrects in a successor, which is reviewed again.
@@ -304,7 +306,7 @@ func TestRequestChangesThenSuccessor(t *testing.T) {
 	if next.Number != 2 {
 		t.Fatalf("successor %+v", next)
 	}
-	if _, err := e.review.Approve(e.ctx, reviewer, next.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, next.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if n := e.count(`SELECT count(*) FROM review_decisions WHERE revision_id IN ($1, $2)`, rev.ID, next.ID); n != 2 {
@@ -332,9 +334,9 @@ func TestDecisionDenials(t *testing.T) {
 			permissions.Author),
 		"disabled reviewer": disabled,
 	} {
-		_, err := e.review.Approve(e.ctx, id, rev.ID, "")
+		_, err := e.review.Approve(e.ctx, id, rev.ID, "", review.CompleteChecklist())
 		wantErr(t, who+" approve", err, review.ErrDenied)
-		_, err = e.review.RequestChanges(e.ctx, id, rev.ID, "Simulated comment.")
+		_, err = e.review.RequestChanges(e.ctx, id, rev.ID, "Simulated comment.", nil)
 		wantErr(t, who+" request changes", err, review.ErrDenied)
 		_, err = e.review.ReviewRevision(e.ctx, id, rev.ID)
 		wantErr(t, who+" read", err, review.ErrNotFound)
@@ -342,7 +344,7 @@ func TestDecisionDenials(t *testing.T) {
 	if after := e.state(rev); after != before {
 		t.Fatalf("denied decisions changed state: %s -> %s", before, after)
 	}
-	_, err := e.review.Approve(e.ctx, e.reviewer("reviewer", []int64{e.subject}), 999999, "")
+	_, err := e.review.Approve(e.ctx, e.reviewer("reviewer", []int64{e.subject}), 999999, "", review.CompleteChecklist())
 	wantErr(t, "unknown revision", err, review.ErrNotFound)
 }
 
@@ -354,16 +356,16 @@ func TestSelfApprovalIsRejected(t *testing.T) {
 	rev := e.submitted(admin, e.subject, "Own lesson")
 	before := e.state(rev)
 
-	_, err := e.review.Approve(e.ctx, admin, rev.ID, "")
+	_, err := e.review.Approve(e.ctx, admin, rev.ID, "", review.CompleteChecklist())
 	wantErr(t, "self-approval", err, review.ErrSelfReview)
-	_, err = e.review.RequestChanges(e.ctx, admin, rev.ID, "Simulated comment.")
+	_, err = e.review.RequestChanges(e.ctx, admin, rev.ID, "Simulated comment.", nil)
 	wantErr(t, "self change request", err, review.ErrSelfReview)
 	// Reading is allowed (it is their own), deciding is not.
 	if _, err := e.review.ReviewRevision(e.ctx, admin, rev.ID); err != nil {
 		t.Fatalf("own revision read: %v", err)
 	}
 	wantGuard(t, "direct self-approval", e.inTx(
-		fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action) VALUES (%d, %d, 'approve')`, rev.ID, admin),
+		fmt.Sprintf(`INSERT INTO review_decisions (revision_id, reviewer_id, action, checklist_version, checklist_answers) VALUES (%d, %d, 'approve', 1, %s)`, rev.ID, admin, completeChecklistSQL),
 		fmt.Sprintf(`UPDATE lesson_revisions SET status = 'approved' WHERE id = %d`, rev.ID)), "own revision")
 	if after := e.state(rev); after != before {
 		t.Fatalf("self-approval changed state: %s -> %s", before, after)
@@ -371,7 +373,7 @@ func TestSelfApprovalIsRejected(t *testing.T) {
 	// A different reviewer may approve it; publishing it is then allowed for
 	// the author too, because publishing is a separate permission.
 	other := e.reviewer("other-reviewer", []int64{e.subject})
-	if _, err := e.review.Approve(e.ctx, other, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, other, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.review.Publish(e.ctx, admin, rev.ID); err != nil {
@@ -387,18 +389,18 @@ func TestDecisionsOnlyInReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = e.review.Approve(e.ctx, reviewer, draft.ID, "")
+	_, err = e.review.Approve(e.ctx, reviewer, draft.ID, "", review.CompleteChecklist())
 	wantErr(t, "approve draft", err, review.ErrNotInReview)
 	_, err = e.review.ReviewRevision(e.ctx, reviewer, draft.ID)
 	wantErr(t, "read draft", err, review.ErrNotFound)
 
 	rev := e.submitted(e.author, e.subject, "Approved twice")
-	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
-	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "")
+	_, err = e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist())
 	wantErr(t, "approve twice", err, review.ErrNotInReview)
-	_, err = e.review.RequestChanges(e.ctx, reviewer, rev.ID, "Too late.")
+	_, err = e.review.RequestChanges(e.ctx, reviewer, rev.ID, "Too late.", nil)
 	wantErr(t, "request changes after approval", err, review.ErrNotInReview)
 	_, err = e.review.ReviewRevision(e.ctx, reviewer, rev.ID)
 	wantErr(t, "read approved", err, review.ErrNotFound)
@@ -416,14 +418,14 @@ func TestConcurrentDecisionsExactlyOne(t *testing.T) {
 		errs := make(chan error, 4)
 		var wg sync.WaitGroup
 		for _, f := range []func() error{
-			func() error { _, err := e.review.Approve(e.ctx, first, rev.ID, ""); return err },
+			func() error { _, err := e.review.Approve(e.ctx, first, rev.ID, "", review.CompleteChecklist()); return err },
 			func() error {
-				_, err := e.review.RequestChanges(e.ctx, second, rev.ID, "Simulated comment.")
+				_, err := e.review.RequestChanges(e.ctx, second, rev.ID, "Simulated comment.", nil)
 				return err
 			},
-			func() error { _, err := e.review.Approve(e.ctx, second, rev.ID, ""); return err },
+			func() error { _, err := e.review.Approve(e.ctx, second, rev.ID, "", review.CompleteChecklist()); return err },
 			func() error {
-				_, err := e.review.RequestChanges(e.ctx, first, rev.ID, "Simulated comment.")
+				_, err := e.review.RequestChanges(e.ctx, first, rev.ID, "Simulated comment.", nil)
 				return err
 			},
 		} {
@@ -465,7 +467,7 @@ func TestPublish(t *testing.T) {
 	reviewer := e.reviewer("reviewer", []int64{e.subject})
 	publisher := e.user("publisher", permissions.Publisher)
 	rev := e.submitted(e.author, e.subject, "First edition")
-	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	// The approved revision blocks drafts until published.
@@ -495,7 +497,7 @@ func TestPublish(t *testing.T) {
 	}
 	_, err = e.review.Publish(e.ctx, publisher, next.ID)
 	wantErr(t, "publish in review", err, review.ErrNotApproved)
-	if _, err := e.review.Approve(e.ctx, reviewer, next.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, next.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.review.Publish(e.ctx, publisher, next.ID); err != nil {
@@ -519,7 +521,7 @@ func TestPublishDenialsAndEligibility(t *testing.T) {
 	e := newEnv(t)
 	reviewer := e.reviewer("reviewer", []int64{e.subject})
 	rev := e.submitted(e.author, e.subject, "To publish")
-	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	before := e.state(rev)
@@ -552,7 +554,7 @@ func TestPublishDenialsAndEligibility(t *testing.T) {
 	_, err = e.review.Publish(e.ctx, publisher, draft.ID)
 	wantErr(t, "draft", err, review.ErrNotApproved)
 	requested := e.submitted(e.author, e.subject, "Changes requested")
-	if _, err := e.review.RequestChanges(e.ctx, reviewer, requested.ID, "Simulated comment."); err != nil {
+	if _, err := e.review.RequestChanges(e.ctx, reviewer, requested.ID, "Simulated comment.", nil); err != nil {
 		t.Fatal(err)
 	}
 	_, err = e.review.Publish(e.ctx, publisher, requested.ID)
@@ -560,7 +562,7 @@ func TestPublishDenialsAndEligibility(t *testing.T) {
 
 	// Archived lessons are not published.
 	archived := e.submitted(e.author, e.subject, "Archived")
-	if _, err := e.review.Approve(e.ctx, reviewer, archived.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, archived.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.exec(`UPDATE lessons SET archived_at = now() WHERE id = $1`, archived.LessonID); err != nil {
@@ -581,7 +583,7 @@ func TestPublishStaleBaseConflicts(t *testing.T) {
 	publisher := e.user("publisher", permissions.Publisher)
 	approve := func(r lessons.Revision) {
 		t.Helper()
-		if _, err := e.review.Approve(e.ctx, reviewer, r.ID, ""); err != nil {
+		if _, err := e.review.Approve(e.ctx, reviewer, r.ID, "", review.CompleteChecklist()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -646,7 +648,7 @@ func TestConcurrentPublishes(t *testing.T) {
 	var lessonIDs []int64
 	for i := 0; i < 10; i++ {
 		rev := e.submitted(e.author, e.subject, fmt.Sprintf("Race %d", i))
-		if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, ""); err != nil {
+		if _, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist()); err != nil {
 			t.Fatal(err)
 		}
 		lessonIDs = append(lessonIDs, rev.LessonID)
@@ -688,7 +690,7 @@ func TestConcurrentPublishes(t *testing.T) {
 	var next []lessons.Revision
 	for i, l := range lessonIDs {
 		r := e.successor(e.author, l, fmt.Sprintf("Successor %d", i))
-		if _, err := e.review.Approve(e.ctx, reviewer, r.ID, ""); err != nil {
+		if _, err := e.review.Approve(e.ctx, reviewer, r.ID, "", review.CompleteChecklist()); err != nil {
 			t.Fatal(err)
 		}
 		next = append(next, r)
@@ -750,7 +752,7 @@ func TestRevocationBeforeCheckDenies(t *testing.T) {
 			t.Error(err)
 		}
 	}, nil)
-	_, err := e.review.Approve(e.ctx, reviewer, rev.ID, "")
+	_, err := e.review.Approve(e.ctx, reviewer, rev.ID, "", review.CompleteChecklist())
 	restore()
 	wantErr(t, "approve after revocation", err, review.ErrDenied)
 	if after := e.state(rev); after != before {
@@ -764,12 +766,12 @@ func TestRevocationBeforeCheckDenies(t *testing.T) {
 			t.Error(err)
 		}
 	}, nil)
-	_, err = e.review.RequestChanges(e.ctx, second, rev.ID, "Simulated comment.")
+	_, err = e.review.RequestChanges(e.ctx, second, rev.ID, "Simulated comment.", nil)
 	restore()
 	wantErr(t, "request changes after disablement", err, review.ErrDenied)
 
 	third := e.reviewer("third-reviewer", []int64{e.subject})
-	if _, err := e.review.Approve(e.ctx, third, rev.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, third, rev.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	before = e.state(rev)
@@ -814,14 +816,14 @@ func TestRevocationWaitsForInFlightWrite(t *testing.T) {
 		_, err := e.perms.RevokeReviewer(e.ctx, testOperator, reviewer, e.subject)
 		return err
 	})
-	if _, err := e.review.Approve(e.ctx, reviewer, first.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, reviewer, first.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatalf("approval holding the grant: %v", err)
 	}
 	restore()
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	_, err := e.review.Approve(e.ctx, reviewer, second.ID, "")
+	_, err := e.review.Approve(e.ctx, reviewer, second.ID, "", review.CompleteChecklist())
 	wantErr(t, "next approval", err, review.ErrDenied)
 
 	restore, done = hold(func() error {
@@ -836,7 +838,7 @@ func TestRevocationWaitsForInFlightWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := e.reviewer("other", []int64{e.subject})
-	if _, err := e.review.Approve(e.ctx, other, second.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, other, second.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	_, err = e.review.Publish(e.ctx, publisher, second.ID)
@@ -897,7 +899,7 @@ func TestQueueAndReviewerReads(t *testing.T) {
 	wantErr(t, "unknown read", err, review.ErrNotFound)
 
 	// Decided revisions leave the queue.
-	if _, err := e.review.Approve(e.ctx, both, a.ID, ""); err != nil {
+	if _, err := e.review.Approve(e.ctx, both, a.ID, "", review.CompleteChecklist()); err != nil {
 		t.Fatal(err)
 	}
 	if q, err := e.review.ReviewQueue(e.ctx, reviewer, 0); err != nil || len(q) != 0 {
